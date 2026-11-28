@@ -2,6 +2,7 @@
 
 ## 0.1.6
 
+- Add the Wanted Extensions logo, a clearer installation/configuration guide and an optional Ko-fi support link. Refresh the package description.
 - Add optional SeneaL UI chest-preview compatibility. Aiming at Wanted's wood or notices suppresses the preview; aiming at the attached chest retains SeneaL's normal preview and access checks.
 - Detect SeneaL without requiring or bundling it. Unsupported preview APIs or adapter failures warn and retain the original UI behaviour without disabling rerolls or chest capacity.
 - Preserve Wanted's root Container and collider hierarchy, hand-in processing and chest ownership. The uploaded SeneaL UI 1.2.10 code uses an ancestor Container lookup; the reason the user's earlier installation differed has not been established.

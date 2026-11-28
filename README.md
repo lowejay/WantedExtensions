@@ -1,36 +1,48 @@
 # Wanted Extensions
 
-An independent companion for **Wanted 1.0.2**: configurable reward-chest capacity and paid player rerolls. Requires the original Wanted mod and is not affiliated with or endorsed by its author.
+![Wanted Extensions logo](https://raw.githubusercontent.com/lowejay/WantedExtensions/main/thunderstore/icon.png)
 
-**Experimental 0.1.6.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
+**Bigger reward chests. Paid notice rerolls. Settings your server controls.**
 
-## Features
+An independent add-on for [Wanted by Flap](https://thunderstore.io/c/valheim/p/Flap/Wanted/), built for Valheim co-op and dedicated servers. Requires **Wanted 1.0.2**.
 
-- Wanted chest defaults to **5 columns × 8 rows**, with configurable dimensions and protection against shrinking over occupied cells.
-- **Shift + Use on the board's wooden face** requests a paid reroll. Ordinary Use on notices/chests keeps its normal role.
-- Default payment is **100 Coins** from the requesting player's inventory. The server can choose another existing inventory-item prefab and quantity; equipped items are excluded.
-- Rerolls replace untaken notices: **70% same count, 15% one fewer, 15% one more**, limited to at least one and Wanted's configured maximum. An empty board cannot be paid to restock.
-- A two-second minimum per-board lock provides busy/wait feedback and prevents overlapping purchases. Pending payment reservations can last longer.
-- When SeneaL UI is installed, chest previews are suppressed while aiming at Wanted's wood or notices; aiming at the attached chest keeps its preview.
-- Normal dawn restocking stays under Wanted's control. Held notices, their promised rewards and chest contents are not rerolled.
+[Source code](https://github.com/lowejay/WantedExtensions) · [Report an issue](https://github.com/lowejay/WantedExtensions/issues) · [Support on Ko-fi](https://ko-fi.com/lowejay)
 
-## Install
+**Experimental — version 0.1.6.** Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
 
-Install on the **dedicated server and every client**, alongside Wanted **1.0.2**. Use the same extension version everywhere.
+## What it adds
 
-With Gale or another Thunderstore-compatible manager, install this package and its dependencies into the profile used to launch Valheim. If you previously installed the preview manually, remove that older extension DLL/PDB first so there is only one copy; keep its config and receipt files.
+| Feature | Default behaviour |
+| --- | --- |
+| More reward space | **40 slots**: 5 columns × 8 rows, configurable by the server. |
+| Player rerolls | **Shift + Use** on the board's wood to replace untaken notices. |
+| Configurable payment | **100 Coins** per successful reroll; choose another inventory-item prefab and amount. |
+| Notice count variation | **70%** same count, **15%** one fewer, **15%** one more. |
+| Shared-board protection | A **2-second minimum lock** with busy/wait feedback; pending payments can keep it locked longer. |
+| Live settings | Server config edits reload and sync to clients without a config restart. |
+| Optional SeneaL support | Suppresses chest previews over the board's wood and notices, while retaining the chest preview. |
 
-For a manual install, copy the package's `plugins/WantedExtensions/` folder into your installation/profile's `BepInEx/plugins/` directory. Do the same on the dedicated server. Restart the server and game after installation or updates. Hot-reloading the plugin DLL is unsupported; config-file reload is supported.
+Wanted still handles its normal **dawn restock**. Rerolls leave player-held contracts, promised rewards and chest contents intact. Notice counts stay between one and Wanted's maximum; an empty board cannot be paid to restock.
 
-## Settings
+## Install and play
 
-**Defaults work on the first launch; no first-start/restart cycle is needed.** The plugin creates `BepInEx/config/friends.valheim.wantedextensions.cfg` if missing and preserves existing values on upgrades.
+1. Install Wanted **1.0.2** and Wanted Extensions on **every client and the dedicated server**. Keep the extension version the same everywhere. Gale installs package dependencies in the selected client profile; update the server separately.
+2. Restart the server and game after installing or updating. Defaults work on the first launch. Allow about five seconds after joining for server settings to arrive.
+3. Aim at the board's **wooden face** and press **Shift + Use** to request a reroll. Ordinary Use on notices and the chest keeps its usual role.
 
-To customise before the first launch, copy `BepInEx/plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example` into `BepInEx/config/` and remove the `.example` suffix. The template is optional and is deliberately not installed over an active config.
+For manual installation, place `WantedExtensions.dll` in `BepInEx/plugins/WantedExtensions/` in the game or active manager profile, and do the same on the server. Install the listed dependencies too. Remove any older duplicate extension DLL/PDB when switching installation methods; keep your existing config and receipt files.
 
-You can also edit the server's active config **while it is running**. After saving, stable file contents are checked on the main thread (usually around two seconds); clients receive accepted settings on their next sync, up to about five seconds later. Keep all settings in the file. Invalid, duplicate, incomplete or temporarily unreadable edits retain the last valid running settings and log the reason. Correct the file to recover without restarting. An invalid config at startup has no last-good snapshot, so new rerolls remain unavailable until a complete valid file is saved.
+### Required dependencies
 
-Changes apply to new reroll requests; a pending request keeps its quoted price. Chest resizing waits until the chest is closed and still refuses unsafe shrinking. Clients use the server's settings; local edits do not change the server price. The plugin GUID/config filename stays stable across manual and Thunderstore installations. Updating the plugin DLL itself still requires a restart.
+- BepInExPack Valheim **5.4.2360**
+- Wanted **1.0.2**
+- JsonDotNET **13.0.4**
+
+SeneaL UI and other profile mods are optional.
+
+## Server configuration
+
+The first launch creates `BepInEx/config/friends.valheim.wantedextensions.cfg`. Updates preserve existing values.
 
 ```ini
 [Chest]
@@ -47,28 +59,42 @@ PlusChance = 15
 CooldownSeconds = 2
 ```
 
-Columns: 1–8; rows: 1–12; cost: 1–100000; cooldown: 2–60 seconds. Chances must total 100. Use exact item prefab names. A custom payment item must exist on the server and all clients. Allow approximately five seconds after joining for settings sync.
+| Setting | Accepted values |
+| --- | --- |
+| Chest size | 1–8 columns, 1–12 rows. Occupied cells prevent unsafe shrinking. |
+| Reroll cost | 1–100000 items. Use an exact inventory-item prefab name, not a translated name, creature or building. Equipped items are excluded. |
+| Chances | Each is a percentage; the three values must total 100. |
+| Cooldown | 2–60 seconds. Pending payment reservations may last longer. |
 
-## Compatibility and limitations
+Edit the **server's** active config and save it while the server runs. Stable edits usually reload in about two seconds, followed by up to five seconds for client sync. Client-only edits cannot change the server's price. Custom payment items must exist on the server and all clients. Pending rerolls keep their quoted price; chest resizing waits until the chest closes.
 
-Version 0.1.5 fixes settings sync access errors caused by a private routed-RPC helper. Requests and replies now use the connected server peer, with sender verification preserved. No config or receipt reset is needed. A connection with no server peer waits for the handshake instead of sending a request to a broadcast/invalid ID. Repeated identical sync failures log once per session while retries continue.
+Keep the complete set of settings when saving. Invalid, incomplete or unreadable edits retain the last valid running settings and log the reason. Correct the file to recover without restarting. If the startup file is invalid, new rerolls stay unavailable until a complete valid file is saved.
 
-- Only Wanted **1.0.2** is enabled. A future Wanted update needs a compatibility review; avoid independently updating that dependency until supported.
-- Uses the loaded game's registered chest-open response and supported inventory method signatures. Unsupported bindings prevent new payment and report a diagnostic; notification failures fall back to the log.
-- Optional SeneaL UI preview compatibility targets the `HoverView.Previewable(Container)` API found in UI **1.2.10**. SeneaL is not required or bundled. An unsupported API logs a warning and leaves its preview behaviour in place; rerolls and chest capacity remain available. Other preview mods need separate investigation. Live SeneaL verification remains pending.
-- MultiUserChest is not disabled or excluded. No conflict has been reproduced, but simultaneous chest use and the full profile still need in-game testing.
-- ServerCharacters save/disconnect/rollback testing is deferred. Its presence does not make player, world and receipt saves atomic.
-- Player inventory remains client-owned under Valheim's cooperative networking. This is not an anti-cheat or fully server-authoritative economy. Matching extension installations are not yet enforced at login.
-- Interrupted payments use local receipt journals and recent board outcomes. Ambiguous crash/rollback states may require manual reconciliation; do not delete receipts or assume every timeout warrants a refund. Confirmed refunds wait for inventory space.
-- Keep `friends.valheim.wantedextensions.receipts.json` and its backup in each client's config folder. Do not copy one player's receipt files to others.
-- A larger chest still has finite capacity. Check all reward stacks, coins and bonuses fit; 40 slots is not a guarantee for every possible contract.
-- Before uninstalling, resolve pending purchases and empty the expanded Wanted chests. Removing the plugin while extra rows are occupied can strand items outside Wanted's original 5×2 capacity.
+To configure before the first launch, copy the supplied `friends.valheim.wantedextensions.cfg.example` from the plugin folder into `BepInEx/config/` and remove `.example` from its name. This step is optional. Replacing the plugin DLL still requires a restart.
 
-Check `BepInEx/LogOutput.log` for the loaded extension version and errors. When reporting a problem, include the game, BepInEx, Wanted and extension versions, steps to reproduce and the relevant error. Public logs should not include credentials or private server details.
+## Compatibility and updating
+
+- **Wanted 1.0.2 only.** Other Wanted versions require a compatibility review.
+- **SeneaL UI 1.2.10:** optional preview compatibility is included. In-game verification is pending. If its API is unsupported, the extension logs a warning and retains the original preview behaviour. Other preview mods need separate investigation.
+- **MultiUserChest:** its behaviour is preserved. No conflict has been reproduced; simultaneous chest use still needs in-game testing.
+- **ServerCharacters:** save/disconnect/rollback testing is deferred. Full modpack compatibility is not established.
+- **Settings sync:** includes the 0.1.5 dedicated-server fix. No config or receipt reset is needed.
+
+A larger chest still has finite capacity: check that all reward stacks, coins and bonuses fit. Before uninstalling, resolve pending purchases and empty expanded Wanted chests; removing the plugin with extra rows occupied can strand items outside Wanted's original chest size.
+
+Payment recovery uses local receipt files. Keep `friends.valheim.wantedextensions.receipts.json` and its backup in each client's config folder; do not delete or share them. Confirmed refunds wait for inventory space. Ambiguous crash/rollback states may need manual reconciliation, so a timeout alone does not establish that a refund is owed. Player, world and local receipt saves are not atomic, and this mod is not an anti-cheat system. Matching extension versions are not enforced at login.
+
+## Help and bug reports
+
+[Open a GitHub issue](https://github.com/lowejay/WantedExtensions/issues) with your Valheim, BepInEx, Wanted and extension versions, steps to reproduce, and the relevant section of `BepInEx/LogOutput.log`. Include relevant UI or chest mods. Remove credentials and private server details from public logs.
+
+## Support development
+
+If Wanted Extensions helps your server, you can support its development on **[Ko-fi](https://ko-fi.com/lowejay)**. Donations are optional; all features are available without donating.
 
 ## Credits
 
-Requires [Wanted by Flap](https://thunderstore.io/c/valheim/p/Flap/Wanted/). No Wanted/game/Unity assets or third-party DLLs are redistributed. Code and documentation were developed with AI assistance.
+Wanted Extensions is maintained by [lowejay](https://github.com/lowejay). It requires [Wanted by Flap](https://thunderstore.io/c/valheim/p/Flap/Wanted/) and is not affiliated with or endorsed by Wanted's author. Game/Unity assets and third-party runtime DLLs are not bundled. Code and documentation were developed with AI assistance.
 
 ## Build from source
 

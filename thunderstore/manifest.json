@@ -2,7 +2,7 @@
   "name": "WantedExtensions",
   "version_number": "0.1.6",
   "website_url": "https://github.com/lowejay/WantedExtensions",
-  "description": "Experimental Wanted 1.0.2 companion: configurable reward-chest capacity and paid player rerolls with server-controlled settings.",
+  "description": "Bigger reward chests and paid notice rerolls for Wanted 1.0.2, with server-controlled settings and optional SeneaL UI support. Experimental.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "Flap-Wanted-1.0.2",
