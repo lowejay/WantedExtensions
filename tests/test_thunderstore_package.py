@@ -69,7 +69,7 @@ class PackageChecks(unittest.TestCase):
         with self.assertRaises(ValueError): self.check_files()
 
     def test_private_and_external_files_rejected(self):
-        for name in ["BepInEx/config/payment.receipts.json", "BepInEx/config/friends.valheim.wantedextensions.limits.42.json", "config/friends.valheim.wantedextensions.cfg", "plugins/Wanted.dll", "plugins/Newtonsoft.Json.dll"]:
+        for name in ["BepInEx/config/payment.receipts.json", "BepInEx/config/friends.valheim.wantedextensions.limits.42.json", "BepInEx/config/friends.valheim.wantedextensions.reward-recovery.example.json", "config/friends.valheim.wantedextensions.cfg", "plugins/Wanted.dll", "plugins/Newtonsoft.Json.dll"]:
             with self.subTest(name=name):
                 files = dict(self.files, **{name: b"not allowed"})
                 with self.assertRaises(ValueError): self.check_files(files)

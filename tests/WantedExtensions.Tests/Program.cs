@@ -75,6 +75,7 @@ ConfigFixtures.Run(Check,File.ReadAllText(Path.Combine(repositoryRoot,"thunderst
 ServerConnectionFixtures.Run(Check);
 RerollFixtures.Run(Check);
 DailyQuotaFixtures.Run(Check);
+RewardStackFixtures.Run(Check);
 if (args.Length > 0)
 {
     using var stream = File.OpenRead(args[0]);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.9
+
+- Fix multi-stack Wanted rewards being truncated by a single prefab-insertion call. Split only Wanted's reward call into bounded additions using the current item stack limit: 1,600 Coins becomes 999 + 601.
+- Verify the actual inventory increase after every addition. Abort instead of treating partial insertion, false success or a runtime insertion error as full payment.
+- Checkpoint the chest and Wanted's paid/pouch markers before hand-in. On an insertion failure, restore and verify the entire inventory before restoring paid markers. Pause claims if protection is unsupported or restoration cannot be verified; preserve a private recovery snapshot on restore failure.
+- Guard against reentrant hand-ins during inventory callbacks. Preserve Wanted's eligibility, capacity checks, notice IDs and normal reward generation; other Inventory.AddItem callers are not patched.
+- Add clamping-backend regressions for coins, small stacks, materials, modded limits, partial stacks, mixed rewards and failure detection. Historical losses are not automatically compensated. Live verification remains pending.
+
 ## 0.1.8
 
 - Add independent, server-controlled daily board and player limits, both disabled by default. Optional amounts default to five per board and three per character; accept 1–1000.

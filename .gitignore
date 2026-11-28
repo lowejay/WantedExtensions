@@ -18,3 +18,4 @@ lib/
 *.receipts.json*
 /TODO.md
 *.limits.*.json*
+*.reward-recovery.*.json*

@@ -2,10 +2,10 @@
 
 ## Automated checks
 
-The 0.1.8 reference-assembly build succeeded with no warnings or errors. One hundred and forty-nine code/artifact checks passed: 142 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
+The 0.1.9 reference-assembly build succeeded with no warnings or errors. One hundred and sixty-seven code/artifact checks passed: 160 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
 
 ```sh
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.8.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.9.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 ```
 
@@ -87,3 +87,20 @@ In-game acceptance with 0.1.8 on a dedicated server and two clients:
 6. Change cap amounts or toggle settings during pending payment. Verify current caps are respected and disabled caps do not erase already recorded usage. Unlimited requests started with both caps off are not counted retroactively.
 7. Disconnect/transfer area ownership during `reserving` and `committing`, then recover using the same world, server quota ledger and client receipt journal. Verify eventual single publication/payment and no stuck lock after a definitive result.
 8. With backups in a disposable environment, exercise invalid/unwritable quota storage. No paid offer should be granted from unknown quota state; pending confirmations must retain receipts and recover after storage is repaired/restarted. World rollback and quota/world/player saves remain non-atomic; keep their backups together.
+
+## Full multi-stack rewards (0.1.9)
+
+Source inspection of Wanted 1.0.2 shows one `Inventory.AddItem(GameObject, int)` call per reward in `HandIn.Process`, despite its preflight counting multiple required stacks. The new clamping-backend regression reproduces a successful one-call 1,600-Coin insertion retaining only 999. The extension replaces exactly that call inside Wanted's hand-in; it does not globally patch inventory insertion. Every chunk is at most the prefab's runtime max stack, and both the return value and actual prefab-count increase must match.
+
+A pre-mutation prefix captures the full inventory using runtime-bound Save/GetArray and Wanted.paid/Wanted.pouch strings. An insertion failure signals a finalizer to restore through Load, verify the saved inventory bytes match exactly, then restore the markers. A thread-local inventory guard blocks reentrant hand-ins during inventory callbacks. If API/IL binding fails after the entry guard is installed, hand-ins remain paused. If restoration fails, paid markers are not reset early; the extension pauses claims and attempts to preserve a private recovery snapshot. This protects synchronous insertion failures; it does not make world/inventory/network saves atomic or undo external mod side effects outside the chest.
+
+Eighteen new fixtures execute the production split/verification helper against a simulated clamping inventory. They cover 1,600 Coins => 999+601, 55 units at stack limit 20, 1,600 materials at limit 50, modded limit 7, partial merges, single/exact/nonstackable/mixed rewards, insufficient room, silent truncation, false returns, exceptions, unexpected extra insertion, invalid values and integer boundaries. They do not execute the real game overload, Harmony transpiler, Save/Load or rollback finalizer in Unity. Reference compilation and these fixtures do not prove live hand-in correctness.
+
+In-game acceptance with a copied world and disposable inventory, 0.1.9 on every client/server:
+
+1. Confirm startup logs `Wanted reward stack protection enabled`. A paused/unsupported protection diagnostic must be resolved before claiming rewards.
+2. Redeem an eligible notice paying exactly 1,600 Coins. Count all 1,600 in the chest, including a second stack of 601. Repeat with existing partial coin stacks and verify the original amount plus the entire reward.
+3. Redeem a reward exceeding the installed refined-eitr/material stack limit. Verify full totals and the final partial stack; also test multiple reward types and modded stack limits. A 1,600-item reward at limit 50 must occupy 32 full stacks.
+4. Test insufficient space: Wanted must leave the notice and requirements unconsumed. Clear room and redeem once. Repeat with several notices to verify full totals and no duplicate payout when the chest closes again.
+5. In a controlled test setup, make an insertion fail or return an incorrect amount. Confirm the whole pre-hand-in inventory/paid state is restored and no partial batch is considered paid. An unverifiable restoration must pause claims and retain a recovery snapshot; do not use a live character/world for failure injection.
+6. Reopen/reconnect/restart after successful payout and verify totals/paid IDs persist. Retest with MultiUserChest/SeneaL after the minimal profile passes. Recovery files and prior missing rewards need admin review; the extension does not automatically reissue old paid notices.

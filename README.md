@@ -10,13 +10,14 @@ This is an independent fan project, not an official Wanted release. Wanted's aut
 
 [Original Wanted mod](https://thunderstore.io/c/valheim/p/Flap/Wanted/) · [Extension source code](https://github.com/lowejay/WantedExtensions) · [Feedback and feature requests](https://github.com/lowejay/WantedExtensions/issues)
 
-**Wanted Extensions 0.1.8 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
+**Wanted Extensions 0.1.9 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
 
 ## What it adds
 
 | Feature | Default behaviour |
 | --- | --- |
 | More reward space | **40 slots**: 5 columns × 8 rows, configurable by the server. |
+| Full reward stacks | Splits large rewards across stacks and verifies the complete amount was inserted. |
 | Player rerolls | **Shift + Use** on the board's wood to replace untaken notices. |
 | Configurable payment | **100 Coins** per successful reroll; choose another inventory-item prefab and amount. |
 | Notice count variation | **70%** same count, **15%** one fewer, **15%** one more. |
@@ -44,6 +45,14 @@ For manual installation, place `WantedExtensions.dll` in `BepInEx/plugins/Wanted
 - JsonDotNET **13.0.4**
 
 SeneaL UI and other profile mods are optional.
+
+## Large reward payouts
+
+Version **0.1.9** adds protection against Wanted rewards being reduced to one stack. For example, a **1,600-Coin** reward is inserted as **999 + 601**, using the installed item's stack limit. Materials and other rewards use their own current stack limits, including modded limits. Wanted's chest-space check still applies: make room for the complete reward before handing in.
+
+The extension verifies how many items were added. If insertion fails or adds an unexpected quantity, it attempts to restore the complete pre-hand-in chest, notices, requirements and paid markers. If an exact restoration cannot be verified, hand-ins pause and a local `friends.valheim.wantedextensions.reward-recovery.*.json` file is saved in the closing player's `BepInEx/config/` folder. Keep that file and contact an admin; do not repeatedly retry the claim.
+
+Hand-in runs on the client closing the chest, so update **every client and the server to 0.1.9**. Look for `Wanted reward stack protection enabled` in the startup log. This prevents future truncation; **items lost before the fix are not automatically reimbursed** and need an admin to review the shortfall. In-game validation remains pending.
 
 ## Server configuration
 
@@ -96,7 +105,7 @@ PlayerLimit = 3
 
 Changing boards or reconnecting does not reset a character's recorded usage. Server restarts preserve it in `BepInEx/config/friends.valheim.wantedextensions.limits.<worldUID>.json` and its backup. Keep these server files with world backups; never distribute them to clients or delete them to troubleshoot a payment. If storage is invalid or unavailable, limited rerolls wait or decline rather than silently resetting usage. A paid confirmation may keep the board locked while its result is recovered.
 
-Live config edits can enable, disable or adjust the caps. Disabling them does not erase recorded usage. Rerolls started while both caps are off are not counted retroactively when caps are enabled later. Changing caps during a pending payment can cancel/refund the request. Keep **0.1.8 on the server and every client**; these cooperative limits are not an anti-cheat system. In-game quota/RPC validation remains pending.
+Live config edits can enable, disable or adjust the caps. Disabling them does not erase recorded usage. Rerolls started while both caps are off are not counted retroactively when caps are enabled later. Changing caps during a pending payment can cancel/refund the request. Keep **0.1.9 on the server and every client**; these cooperative limits are not an anti-cheat system. In-game quota/RPC validation remains pending.
 
 ## Compatibility and updating
 
@@ -142,7 +151,7 @@ Use the .NET 8 SDK and reference assemblies from your Valheim installation and a
 
 ```sh
 dotnet build src/WantedExtensions -c Release -p:ValheimManagedDir="/path/to/Valheim/valheim_Data/Managed" -p:BepInExCoreDir="/path/to/profile/BepInEx/core"
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.8.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.9.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 python tools/package_thunderstore.py
 ```
