@@ -6,7 +6,7 @@ Build the Release DLL using the reference paths in README.md, then run:
 
 ```sh
 python tools/package_thunderstore.py
-python tools/package_thunderstore.py --check artifacts/WantedExtensions-0.1.3-thunderstore.zip
+python tools/package_thunderstore.py --check artifacts/WantedExtensions-0.1.4-thunderstore.zip
 ```
 
 The builder runs code/artifact checks, validates the manifest/project/plugin versions and creates a ZIP with these root files:
@@ -18,9 +18,10 @@ icon.png
 CHANGELOG.md
 plugins/WantedExtensions/WantedExtensions.dll
 plugins/WantedExtensions/WantedExtensions.pdb
+plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example
 ```
 
-Use this ZIP for Thunderstore. GitHub's automatic source archive and the manual-install ZIP are not Thunderstore packages. No configuration, receipts, game DLLs or third-party runtime DLLs should be included.
+Use this ZIP for Thunderstore. GitHub's automatic source archive and the manual-install ZIP are not Thunderstore packages. Only the reviewed default `.cfg.example` is included; never bundle an active user config, receipts, game DLLs or third-party runtime DLLs. The example lives beside the plugin to avoid overwriting existing settings on install/update.
 
 ## Metadata
 

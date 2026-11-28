@@ -2,7 +2,7 @@
 
 An independent companion for **Wanted 1.0.2**: configurable reward-chest capacity and paid player rerolls. Requires the original Wanted mod and is not affiliated with or endorsed by its author.
 
-**Experimental 0.1.3.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
+**Experimental 0.1.4.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
 
 ## Features
 
@@ -19,11 +19,17 @@ Install on the **dedicated server and every client**, alongside Wanted **1.0.2**
 
 With Gale or another Thunderstore-compatible manager, install this package and its dependencies into the profile used to launch Valheim. If you previously installed the preview manually, remove that older extension DLL/PDB first so there is only one copy; keep its config and receipt files.
 
-For a manual install, copy the package's `plugins/WantedExtensions/` folder into your installation/profile's `BepInEx/plugins/` directory. Do the same on the dedicated server. Restart the server and game after installation or updates. Hot reload is unsupported.
+For a manual install, copy the package's `plugins/WantedExtensions/` folder into your installation/profile's `BepInEx/plugins/` directory. Do the same on the dedicated server. Restart the server and game after installation or updates. Hot-reloading the plugin DLL is unsupported; config-file reload is supported.
 
 ## Settings
 
-First launch creates `BepInEx/config/friends.valheim.wantedextensions.cfg`. Stop the server before editing its file, then restart it. Clients use the server's settings after sync; local edits do not change the server's price. The plugin GUID/config filename is intentionally stable across manual and Thunderstore installations.
+**Defaults work on the first launch; no first-start/restart cycle is needed.** The plugin creates `BepInEx/config/friends.valheim.wantedextensions.cfg` if missing and preserves existing values on upgrades.
+
+To customise before the first launch, copy `BepInEx/plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example` into `BepInEx/config/` and remove the `.example` suffix. The template is optional and is deliberately not installed over an active config.
+
+You can also edit the server's active config **while it is running**. After saving, stable file contents are checked on the main thread (usually around two seconds); clients receive accepted settings on their next sync, up to about five seconds later. Keep all settings in the file. Invalid, duplicate, incomplete or temporarily unreadable edits retain the last valid running settings and log the reason. Correct the file to recover without restarting. An invalid config at startup has no last-good snapshot, so new rerolls remain unavailable until a complete valid file is saved.
+
+Changes apply to new reroll requests; a pending request keeps its quoted price. Chest resizing waits until the chest is closed and still refuses unsafe shrinking. Clients use the server's settings; local edits do not change the server price. The plugin GUID/config filename stays stable across manual and Thunderstore installations. Updating the plugin DLL itself still requires a restart.
 
 ```ini
 [Chest]

@@ -32,6 +32,7 @@ class PackageChecks(unittest.TestCase):
             "README.md": b"# Test package\n",
             "icon.png": png(),
             "plugins/WantedExtensions/WantedExtensions.dll": b"MZ-test-fixture-not-a-real-assembly",
+            package.TEMPLATE: (ROOT / "thunderstore/friends.valheim.wantedextensions.cfg.example").read_bytes(),
         }
 
     def check_files(self, files=None):
@@ -50,6 +51,10 @@ class PackageChecks(unittest.TestCase):
         del self.files["manifest.json"]
         with self.assertRaises(ValueError): self.check_files()
 
+    def test_missing_safe_config_example(self):
+        del self.files[package.TEMPLATE]
+        with self.assertRaises(ValueError): self.check_files()
+
     def test_enclosing_folder_is_not_upload_layout(self):
         with self.assertRaises(ValueError): self.check_files({"WantedExtensions/" + n: v for n, v in self.files.items()})
 
@@ -62,7 +67,7 @@ class PackageChecks(unittest.TestCase):
         with self.assertRaises(ValueError): self.check_files()
 
     def test_private_and_external_files_rejected(self):
-        for name in ["BepInEx/config/payment.receipts.json", "plugins/Wanted.dll", "plugins/Newtonsoft.Json.dll"]:
+        for name in ["BepInEx/config/payment.receipts.json", "config/friends.valheim.wantedextensions.cfg", "plugins/Wanted.dll", "plugins/Newtonsoft.Json.dll"]:
             with self.subTest(name=name):
                 files = dict(self.files, **{name: b"not allowed"})
                 with self.assertRaises(ValueError): self.check_files(files)
@@ -86,7 +91,7 @@ class PackageChecks(unittest.TestCase):
         with self.assertRaises(UnicodeError): self.check_files()
 
     def test_semantic_version_without_preview_or_leading_zero(self):
-        for version in ["0.1.3-preview", "00.1.3", "0.1"]:
+        for version in ["0.1.4-preview", "00.1.4", "0.1"]:
             with self.subTest(version=version):
                 m = copy.deepcopy(self.manifest); m["version_number"] = version
                 with self.assertRaises(ValueError): package.validate_manifest(m)

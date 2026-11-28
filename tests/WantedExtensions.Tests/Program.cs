@@ -70,6 +70,8 @@ Check(!Notification.TryShow(new NotificationFixtures.BrokenHud(),"ShowMessage",N
 Check(!Notification.TryShow(null,"ShowMessage",NotificationFixtures.Kind.Center,"Test",out _),
     "headless server or uninitialised HUD is tolerated");
 CompatibilityFixtures.Run(Check);
+string repositoryRoot=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
+ConfigFixtures.Run(Check,File.ReadAllText(Path.Combine(repositoryRoot,"thunderstore/friends.valheim.wantedextensions.cfg.example")));
 if (args.Length > 0)
 {
     using var stream = File.OpenRead(args[0]);

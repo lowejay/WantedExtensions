@@ -18,7 +18,8 @@ DEPENDENCIES = {
     "Flap-Wanted-1.0.2",
     "ValheimModding-JsonDotNET-13.0.4",
 }
-REQUIRED = {"manifest.json", "README.md", "icon.png", "plugins/WantedExtensions/WantedExtensions.dll"}
+TEMPLATE = "plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example"
+REQUIRED = {"manifest.json", "README.md", "icon.png", "plugins/WantedExtensions/WantedExtensions.dll", TEMPLATE}
 ALLOWED = REQUIRED | {"CHANGELOG.md", "plugins/WantedExtensions/WantedExtensions.pdb"}
 
 
@@ -97,11 +98,14 @@ def validate_archive(path, expected_dll=None):
             need(not p.is_absolute() and ".." not in p.parts and "\\" not in name and "//" not in name,
                  "Unsafe archive path")
         need(REQUIRED <= set(names), "Required files must be directly at ZIP root / reviewed plugin path")
-        need(set(names) <= ALLOWED, "Unexpected files: don't distribute configs, receipts, dependencies or game DLLs")
+        need(set(names) <= ALLOWED, "Unexpected files: don't distribute live configs, receipts, dependencies or game DLLs")
         need(archive.testzip() is None, "ZIP CRC failure")
         manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
         validate_manifest(manifest)
         validate_icon(archive.read("icon.png"))
+        template = archive.read(TEMPLATE).decode("utf-8")
+        need("[Chest]" in template and "[Reroll]" in template and "CostAmount = 100" in template,
+             "Missing or invalid config example")
         for name in ("README.md", "CHANGELOG.md"):
             if name in names:
                 raw = archive.read(name)
@@ -142,6 +146,7 @@ def main():
         for name in ("manifest.json", "icon.png", "README.md", "CHANGELOG.md"):
             archive.write(ROOT / "thunderstore" / name, name)
         archive.write(args.dll, "plugins/WantedExtensions/WantedExtensions.dll")
+        archive.write(ROOT / "thunderstore/friends.valheim.wantedextensions.cfg.example", TEMPLATE)
         pdb = args.dll.with_suffix(".pdb")
         if pdb.is_file():
             archive.write(pdb, "plugins/WantedExtensions/WantedExtensions.pdb")

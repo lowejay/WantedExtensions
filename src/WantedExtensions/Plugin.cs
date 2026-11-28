@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -14,7 +15,7 @@ namespace WantedExtensions
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "friends.valheim.wantedextensions";
-        public const string PluginVersion = "0.1.3";
+        public const string PluginVersion = "0.1.4";
         internal static Plugin Instance = null!;
         internal static RerollSettings? Effective;
         internal static readonly HashSet<BoardAgent> Boards = new HashSet<BoardAgent>();
@@ -26,21 +27,31 @@ namespace WantedExtensions
         private ZRoutedRpc? registered;
         private ZNet? session;
         private float nextSync;
+        private float nextConfigPoll;
+        private readonly LiveConfig liveConfig = new LiveConfig();
+        private string? lastConfigReadError;
         private static bool notificationWarningLogged;
         private const string Ask = Guid + ".AskConfig", Send = Guid + ".Config";
 
         private void Awake()
         {
             Instance = this;
-            ints.Add(Config.Bind("Chest", "Columns", 5, "Server setting: 1–8 columns."));
-            ints.Add(Config.Bind("Chest", "Rows", 8, "Server setting: 1–12 rows. Occupied cells prevent unsafe shrinking."));
-            rerollEnabled = Config.Bind("Reroll", "Enabled", true, "Allow paid rerolls using Shift+Use on the board's wood.");
-            costItem = Config.Bind("Reroll", "CostItem", "Coins", "Exact inventory-item prefab name, not a creature/building or translated label.");
-            ints.Add(Config.Bind("Reroll", "CostAmount", 100, "Items consumed for a successful reroll: 1–100000."));
-            ints.Add(Config.Bind("Reroll", "SameChance", 70, "Percent; three chances must total 100."));
-            ints.Add(Config.Bind("Reroll", "MinusChance", 15, "Percent chance of one fewer notice, minimum one."));
-            ints.Add(Config.Bind("Reroll", "PlusChance", 15, "Percent chance of one extra notice, capped at Wanted's maximum."));
-            cooldown = Config.Bind("Reroll", "CooldownSeconds", 2f, "Minimum per-board lock in seconds, range 2–60; pending transactions stay locked longer.");
+            bool saveOnSet = Config.SaveOnConfigSet;
+            Config.SaveOnConfigSet = false;
+            try
+            {
+                ints.Add(Config.Bind("Chest", "Columns", 5, "Server setting: 1–8 columns."));
+                ints.Add(Config.Bind("Chest", "Rows", 8, "Server setting: 1–12 rows. Occupied cells prevent unsafe shrinking."));
+                rerollEnabled = Config.Bind("Reroll", "Enabled", true, "Allow paid rerolls using Shift+Use on the board's wood.");
+                costItem = Config.Bind("Reroll", "CostItem", "Coins", "Exact inventory-item prefab name, not a creature/building or translated label.");
+                ints.Add(Config.Bind("Reroll", "CostAmount", 100, "Items consumed for a successful reroll: 1–100000."));
+                ints.Add(Config.Bind("Reroll", "SameChance", 70, "Percent; three chances must total 100."));
+                ints.Add(Config.Bind("Reroll", "MinusChance", 15, "Percent chance of one fewer notice, minimum one."));
+                ints.Add(Config.Bind("Reroll", "PlusChance", 15, "Percent chance of one extra notice, capped at Wanted's maximum."));
+                cooldown = Config.Bind("Reroll", "CooldownSeconds", 2f, "Minimum per-board lock in seconds, range 2–60; pending transactions stay locked longer.");
+            }
+            finally { Config.SaveOnConfigSet = saveOnSet; }
+            InitialiseSettings();
             try
             {
                 Compatibility.Check();
@@ -76,13 +87,65 @@ namespace WantedExtensions
             harmony!.Patch(target, prefix: prefix ? hook : null, postfix: prefix ? null : hook);
         }
 
-        private RerollSettings LocalSettings()
+        private void ApplyEntries(RerollSettings s)
         {
-            var s = new RerollSettings { Columns = ints[0].Value, Rows = ints[1].Value, Enabled = rerollEnabled.Value,
-                CostItem = costItem.Value, CostAmount = ints[2].Value, Same = ints[3].Value,
-                Minus = ints[4].Value, Plus = ints[5].Value, CooldownSeconds = cooldown.Value };
-            s.Validate();
-            return s;
+            bool save = Config.SaveOnConfigSet;
+            Config.SaveOnConfigSet = false;
+            try
+            {
+                ints[0].Value=s.Columns; ints[1].Value=s.Rows; rerollEnabled.Value=s.Enabled;
+                costItem.Value=s.CostItem; ints[2].Value=s.CostAmount; ints[3].Value=s.Same;
+                ints[4].Value=s.Minus; ints[5].Value=s.Plus; cooldown.Value=(float)s.CooldownSeconds;
+            }
+            finally { Config.SaveOnConfigSet=save; }
+        }
+        private string ReadSettingsFile()
+        {
+            if (new FileInfo(Config.ConfigFilePath).Length > 65536) throw new IOException("Config exceeds 64 KiB.");
+            return File.ReadAllText(Config.ConfigFilePath);
+        }
+        private void InitialiseSettings()
+        {
+            try
+            {
+                // Generate missing defaults once; never install an active .cfg over an existing file.
+                if (!File.Exists(Config.ConfigFilePath)) Config.Save();
+                string text=ReadSettingsFile();
+                if (liveConfig.Prime(text,allowPartial:true)==ReloadResult.Rejected)
+                { Logger.LogWarning("Config is invalid; new rerolls unavailable until corrected: " + liveConfig.Error); return; }
+                ApplyEntries(liveConfig.LastGood!);
+                bool complete;
+                try { SettingsFile.Parse(text); complete=true; } catch { complete=false; }
+                if (!complete) { Config.Save(); liveConfig.Prime(ReadSettingsFile()); }
+                Logger.LogInfo("Config ready. Server file edits reload automatically; no configuration restart is required.");
+            }
+            catch (Exception e) { Logger.LogError("Could not initialise config; file left for correction: " + e.Message); }
+        }
+        private void PollSettings()
+        {
+            if (Time.unscaledTime < nextConfigPoll) return;
+            nextConfigPoll=Time.unscaledTime+1;
+            try
+            {
+                string text=ReadSettingsFile();
+                lastConfigReadError=null;
+                var result=liveConfig.Observe(text,Time.unscaledTime);
+                if (result==ReloadResult.Rejected)
+                    Logger.LogWarning("Config edit rejected; last valid settings retained: " + liveConfig.Error);
+                else if (result==ReloadResult.Applied)
+                {
+                    ApplyEntries(liveConfig.LastGood!);
+                    Effective=liveConfig.LastGood;
+                    nextSync=0;
+                    Logger.LogInfo("Server config reloaded; accepted settings will sync to clients.");
+                }
+            }
+            catch (Exception e)
+            {
+                if (lastConfigReadError==e.Message) return;
+                lastConfigReadError=e.Message;
+                Logger.LogWarning("Cannot read config; last valid settings retained: " + e.Message);
+            }
         }
 
         private void Update()
@@ -98,6 +161,7 @@ namespace WantedExtensions
             }
             var rpc = ZRoutedRpc.instance;
             if (rpc == null || ZNet.instance == null) return;
+            if (ZNet.instance.IsServer()) PollSettings();
             if (registered != rpc)
             {
                 registered = rpc;
@@ -109,7 +173,7 @@ namespace WantedExtensions
             Maintenance.Run(
                 () =>
                 {
-                    if (ZNet.instance.IsServer()) Effective = LocalSettings();
+                    if (ZNet.instance.IsServer()) Effective = liveConfig.LastGood;
                     else rpc.InvokeRoutedRPC(rpc.GetServerPeerID(), Ask);
                 },
                 Boards.ToArray().Select<BoardAgent, Action>(board => () => { if (board != null) board.Resize(); }),
@@ -121,7 +185,7 @@ namespace WantedExtensions
         private void OnAskConfig(long sender)
         {
             if (ZNet.instance == null || !ZNet.instance.IsServer()) return;
-            try { ZRoutedRpc.instance.InvokeRoutedRPC(sender, Send, Json.Write(LocalSettings())); }
+            try { ZRoutedRpc.instance.InvokeRoutedRPC(sender, Send, Json.Write(liveConfig.LastGood!)); }
             catch (Exception e)
             {
                 ZRoutedRpc.instance.InvokeRoutedRPC(sender, Send, "null");

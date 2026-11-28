@@ -2,10 +2,10 @@
 
 ## Automated checks
 
-The 0.1.3 reference-assembly build succeeded with no warnings or errors. Fifty-two code/artifact checks passed: 48 rule, maintenance, notification, RPC-binding and inventory-signature checks, plus four checks against the compiled assembly. Seventeen Python package tests passed.
+The 0.1.4 reference-assembly build succeeded with no warnings or errors. Seventy-three code/artifact checks passed: 69 rule, maintenance, notification, RPC-binding, inventory-signature and config-reload checks, plus four checks against the compiled assembly. Eighteen Python package tests passed.
 
 ```sh
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.3.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.4.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 ```
 
@@ -26,3 +26,9 @@ Use a copied world and disposable characters, with the same extension version on
 7. Exercise disconnects, full-inventory refunds and ambiguous payment recovery without deleting receipt files.
 
 MultiUserChest behaviour is preserved; no conflict has been reproduced. Full-profile/SeneaL presentation and live RPC tests remain unverified. ServerCharacters save/disconnect/rollback testing is deferred, not passed. The plugin cannot commit player, world and local journal files atomically.
+
+## Live configuration reload
+
+The config fixtures parse the shipped template and test preserved startup overrides, complete live saves, numeric/boolean/range/duplicate rejection, comments/encoding, invariant culture, debounce, last-good snapshots, rapid saves, truncated files and correction without restart. They do not execute the game or BepInEx itself.
+
+In-game retest: start with no config and confirm defaults work immediately. Restart with existing custom settings and confirm preservation. While the server runs, edit cost/dimensions/chances, save, and verify the reload log, unchanged active reservations and client sync within several seconds. Save an invalid probability total or truncated file and verify the previous settings stay active; correct it and confirm recovery. Repeat with an editor that replaces files atomically. Check a closed and an open chest. Verify client-only config edits cannot change the server price.

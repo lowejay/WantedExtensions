@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>WantedExtensions</AssemblyName>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <ValheimManagedDir Condition="'$(ValheimManagedDir)' == ''">$(VALHEIM_DIR)/valheim_Data/Managed</ValheimManagedDir>
     <BepInExCoreDir Condition="'$(BepInExCoreDir)' == ''">$(BEPINEX_DIR)/core</BepInExCoreDir>
   </PropertyGroup>
@@ -14,6 +14,7 @@
     <Compile Include="../WantedExtensions.Core/Notification.cs" Link="Core/Notification.cs" />
     <Compile Include="../WantedExtensions.Core/OptionalMethod.cs" Link="Core/OptionalMethod.cs" />
     <Compile Include="../WantedExtensions.Core/ChestReply.cs" Link="Core/ChestReply.cs" />
+    <Compile Include="../WantedExtensions.Core/SettingsFile.cs" Link="Core/SettingsFile.cs" />
     <Reference Include="BepInEx"><HintPath>$(BepInExCoreDir)/BepInEx.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExCoreDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="assembly_valheim"><HintPath>$(ValheimManagedDir)/assembly_valheim.dll</HintPath><Private>false</Private></Reference>
@@ -34,7 +35,8 @@
     <RemoveDir Directories="$(Stage)" />
     <MakeDir Directories="$(Stage)/BepInEx/plugins/WantedExtensions" />
     <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(Stage)/BepInEx/plugins/WantedExtensions" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../README.md;$(MSBuildProjectDirectory)/../../TESTING.md;$(MSBuildProjectDirectory)/../../PLAN.md;$(MSBuildProjectDirectory)/../../CHANGELOG.md" DestinationFolder="$(Stage)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../thunderstore/friends.valheim.wantedextensions.cfg.example" DestinationFolder="$(Stage)/BepInEx/plugins/WantedExtensions" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../README.md;$(MSBuildProjectDirectory)/../../TESTING.md;$(MSBuildProjectDirectory)/../../CHANGELOG.md" DestinationFolder="$(Stage)" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(PackageRoot)/WantedExtensions-$(Version)-preview.zip" Overwrite="true" />
   </Target>
 </Project>

@@ -1,0 +1,17 @@
+# Optional pre-launch template. Copy to BepInEx/config/ and remove .example.
+# Existing active configs are not replaced by this template on updates.
+# Live server edits reload after a short debounce; clients sync within a few seconds.
+# Keep all settings when editing a running server. Invalid/incomplete edits keep the last valid settings.
+
+[Chest]
+Columns = 5
+Rows = 8
+
+[Reroll]
+Enabled = true
+CostItem = Coins
+CostAmount = 100
+SameChance = 70
+MinusChance = 15
+PlusChance = 15
+CooldownSeconds = 2
