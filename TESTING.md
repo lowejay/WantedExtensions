@@ -2,10 +2,10 @@
 
 ## Automated checks
 
-The 0.1.4 reference-assembly build succeeded with no warnings or errors. Seventy-three code/artifact checks passed: 69 rule, maintenance, notification, RPC-binding, inventory-signature and config-reload checks, plus four checks against the compiled assembly. Eighteen Python package tests passed.
+The 0.1.5 reference-assembly build succeeded with no warnings or errors. Eighty-seven code/artifact checks passed: 82 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus five checks against the compiled assembly. Eighteen Python package tests passed.
 
 ```sh
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.4.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.5.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 ```
 
@@ -32,3 +32,9 @@ MultiUserChest behaviour is preserved; no conflict has been reproduced. Full-pro
 The config fixtures parse the shipped template and test preserved startup overrides, complete live saves, numeric/boolean/range/duplicate rejection, comments/encoding, invariant culture, debounce, last-good snapshots, rapid saves, truncated files and correction without restart. They do not execute the game or BepInEx itself.
 
 In-game retest: start with no config and confirm defaults work immediately. Restart with existing custom settings and confirm preservation. While the server runs, edit cost/dimensions/chances, save, and verify the reload log, unchanged active reservations and client sync within several seconds. Save an invalid probability total or truncated file and verify the previous settings stay active; correct it and confirm recovery. Repeat with an editor that replaces files atomically. Check a closed and an open chest. Verify client-only config edits cannot change the server price.
+
+## Server settings sync regression (0.1.5)
+
+The new binary check was first run against the 0.1.4 DLL and failed as expected on its compiled reference to the inaccessible ZRoutedRpc.GetServerPeerID method. The replacement has no such reference. Peer fixtures verify request targeting, current-server sender checks, rejection of unrelated/old/zero IDs, absent sessions, reconnects, UID visibility and unsupported API shapes. They do not execute ZNet or a real network connection.
+
+Retest with 0.1.5 on the dedicated server and clients: preserve existing configs and receipt journals, restart, and confirm the loaded version. Connect a client, allow a settings sync, and verify the MethodAccessException stops and the board no longer waits for settings. Check the server's cost in the hover text, then one insufficient-payment attempt and one successful reroll. Reconnect and repeat the settings check; change a live server setting and confirm it syncs. A missing server mod/config must not grant local client authority.

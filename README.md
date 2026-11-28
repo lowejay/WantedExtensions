@@ -2,7 +2,7 @@
 
 An independent companion for **Wanted 1.0.2**: configurable reward-chest capacity and paid player rerolls. Requires the original Wanted mod and is not affiliated with or endorsed by its author.
 
-**Experimental 0.1.4.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
+**Experimental 0.1.5.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
 
 ## Features
 
@@ -50,6 +50,8 @@ Columns: 1–8; rows: 1–12; cost: 1–100000; cooldown: 2–60 seconds. Chance
 
 ## Compatibility and limitations
 
+Version 0.1.5 fixes settings sync access errors caused by a private routed-RPC helper. Requests and replies now use the connected server peer, with sender verification preserved. No config or receipt reset is needed. A connection with no server peer waits for the handshake instead of sending a request to a broadcast/invalid ID. Repeated identical sync failures log once per session while retries continue.
+
 - Only Wanted **1.0.2** is enabled. A future Wanted update needs a compatibility review; avoid independently updating that dependency until supported.
 - Uses the loaded game's registered chest-open response and supported inventory method signatures. Unsupported bindings prevent new payment and report a diagnostic; notification failures fall back to the log.
 - MultiUserChest is not disabled or excluded. No conflict has been reproduced, but simultaneous chest use and the full profile still need in-game testing.
@@ -72,7 +74,7 @@ Use the .NET 8 SDK and reference assemblies from your Valheim installation and a
 
 ```sh
 dotnet build src/WantedExtensions -c Release -p:ValheimManagedDir="/path/to/Valheim/valheim_Data/Managed" -p:BepInExCoreDir="/path/to/profile/BepInEx/core"
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.4.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.5.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 python tools/package_thunderstore.py
 ```

@@ -2,7 +2,7 @@
 
 An independent companion for **Wanted 1.0.2**: configurable reward-chest capacity and paid player rerolls. Requires the original Wanted mod and is not affiliated with or endorsed by its author.
 
-**Experimental 0.1.4.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
+**Experimental 0.1.5.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
 
 ## Features
 
@@ -49,6 +49,8 @@ CooldownSeconds = 2
 Columns: 1–8; rows: 1–12; cost: 1–100000; cooldown: 2–60 seconds. Chances must total 100. Use exact item prefab names. A custom payment item must exist on the server and all clients. Allow approximately five seconds after joining for settings sync.
 
 ## Compatibility and limitations
+
+Version 0.1.5 fixes settings sync access errors caused by a private routed-RPC helper. Requests and replies now use the connected server peer, with sender verification preserved. No config or receipt reset is needed. A connection with no server peer waits for the handshake instead of sending a request to a broadcast/invalid ID. Repeated identical sync failures log once per session while retries continue.
 
 - Only Wanted **1.0.2** is enabled. A future Wanted update needs a compatibility review; avoid independently updating that dependency until supported.
 - Uses the loaded game's registered chest-open response and supported inventory method signatures. Unsupported bindings prevent new payment and report a diagnostic; notification failures fall back to the log.

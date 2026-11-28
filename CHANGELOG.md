@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5
+
+- Fix `MethodAccessException` from `ZRoutedRpc.GetServerPeerID()` during dedicated-server settings sync. Remove the direct private-method binding from both requests and reply authentication.
+- Resolve the connected server peer through runtime-resolved `ZNet.GetServerPeer` and safely read its UID, tolerating visibility changes; preserve validation that incoming settings come from that peer.
+- Wait without broadcasting while the connection has no valid server peer, and clear stale settings when the peer changes. Throttle identical settings-sync failures while continuing retries.
+- Add peer identity, reconnect, null/zero ID, visibility and compiled-DLL regression checks. Existing config, receipts and plugin identity are preserved.
+- In-game verification of the corrected version remains pending.
+
 ## 0.1.4
 
 - Add validated live reload of the server config on the main thread. Stable edits apply without restarting, and clients receive accepted settings through the existing sync.

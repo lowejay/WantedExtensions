@@ -91,7 +91,7 @@ class PackageChecks(unittest.TestCase):
         with self.assertRaises(UnicodeError): self.check_files()
 
     def test_semantic_version_without_preview_or_leading_zero(self):
-        for version in ["0.1.4-preview", "00.1.4", "0.1"]:
+        for version in ["0.1.5-preview", "00.1.5", "0.1"]:
             with self.subTest(version=version):
                 m = copy.deepcopy(self.manifest); m["version_number"] = version
                 with self.assertRaises(ValueError): package.validate_manifest(m)

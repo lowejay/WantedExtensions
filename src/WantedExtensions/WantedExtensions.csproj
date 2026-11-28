@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>WantedExtensions</AssemblyName>
-    <Version>0.1.4</Version>
+    <Version>0.1.5</Version>
     <ValheimManagedDir Condition="'$(ValheimManagedDir)' == ''">$(VALHEIM_DIR)/valheim_Data/Managed</ValheimManagedDir>
     <BepInExCoreDir Condition="'$(BepInExCoreDir)' == ''">$(BEPINEX_DIR)/core</BepInExCoreDir>
   </PropertyGroup>
@@ -15,6 +15,7 @@
     <Compile Include="../WantedExtensions.Core/OptionalMethod.cs" Link="Core/OptionalMethod.cs" />
     <Compile Include="../WantedExtensions.Core/ChestReply.cs" Link="Core/ChestReply.cs" />
     <Compile Include="../WantedExtensions.Core/SettingsFile.cs" Link="Core/SettingsFile.cs" />
+    <Compile Include="../WantedExtensions.Core/ServerConnection.cs" Link="Core/ServerConnection.cs" />
     <Reference Include="BepInEx"><HintPath>$(BepInExCoreDir)/BepInEx.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExCoreDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="assembly_valheim"><HintPath>$(ValheimManagedDir)/assembly_valheim.dll</HintPath><Private>false</Private></Reference>

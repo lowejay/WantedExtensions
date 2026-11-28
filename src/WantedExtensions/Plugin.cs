@@ -15,7 +15,7 @@ namespace WantedExtensions
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "friends.valheim.wantedextensions";
-        public const string PluginVersion = "0.1.4";
+        public const string PluginVersion = "0.1.5";
         internal static Plugin Instance = null!;
         internal static RerollSettings? Effective;
         internal static readonly HashSet<BoardAgent> Boards = new HashSet<BoardAgent>();
@@ -31,6 +31,8 @@ namespace WantedExtensions
         private readonly LiveConfig liveConfig = new LiveConfig();
         private string? lastConfigReadError;
         private static bool notificationWarningLogged;
+        private string? lastSettingsProblem;
+        private long? configServerPeer;
         private const string Ask = Guid + ".AskConfig", Send = Guid + ".Config";
 
         private void Awake()
@@ -158,6 +160,8 @@ namespace WantedExtensions
                 nextSync = 0;
                 Payments.ResetSession();
                 notificationWarningLogged = false;
+                lastSettingsProblem = null;
+                configServerPeer = null;
             }
             var rpc = ZRoutedRpc.instance;
             if (rpc == null || ZNet.instance == null) return;
@@ -174,11 +178,18 @@ namespace WantedExtensions
                 () =>
                 {
                     if (ZNet.instance.IsServer()) Effective = liveConfig.LastGood;
-                    else rpc.InvokeRoutedRPC(rpc.GetServerPeerID(), Ask);
+                    else
+                    {
+                        long? peer = ServerConnection.CurrentPeerId(ZNet.instance);
+                        if (peer != configServerPeer) Effective = null;
+                        configServerPeer = peer;
+                        if (!peer.HasValue) { Effective = null; return; } // Connection handshake is not finished yet.
+                        rpc.InvokeRoutedRPC(peer.Value, Ask);
+                    }
                 },
                 Boards.ToArray().Select<BoardAgent, Action>(board => () => { if (board != null) board.Resize(); }),
                 Payments.Retry,
-                e => { Effective = null; Logger.LogError("Server settings check failed; new rerolls disabled: " + e); },
+                SettingsFailure,
                 e => Logger.LogError("Chest resize failed; server settings retained: " + e),
                 e => Logger.LogError("Payment receipt retry failed; server settings retained: " + e));
         }
@@ -194,13 +205,25 @@ namespace WantedExtensions
         }
         private void OnConfig(long sender, string json)
         {
-            if (ZNet.instance == null || ZNet.instance.IsServer() || sender != ZRoutedRpc.instance.GetServerPeerID() || json.Length > 4096) return;
+            if (ZNet.instance == null || ZNet.instance.IsServer() || json.Length > 4096) return;
+            try { if (!ServerConnection.IsCurrentServer(ZNet.instance, sender)) return; }
+            catch (Exception e) { SettingsFailure(e); return; }
             try
             {
                 var s = Json.Read<RerollSettings>(json) ?? throw new ArgumentException("Empty settings");
                 s.Validate(); Effective = s;
+                configServerPeer = sender;
+                lastSettingsProblem = null;
             }
-            catch (Exception e) { Effective = null; Logger.LogError("Invalid synced settings: " + e.Message); }
+            catch (Exception e) { SettingsFailure(e); }
+        }
+        private void SettingsFailure(Exception e)
+        {
+            Effective = null;
+            string problem = e.GetType().FullName + ": " + e.Message;
+            if (lastSettingsProblem == problem) return;
+            lastSettingsProblem = problem;
+            Logger.LogError("Server settings sync unavailable; retrying without accepting new rerolls: " + e);
         }
         private void OnDestroy()
         {

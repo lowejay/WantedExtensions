@@ -72,6 +72,7 @@ Check(!Notification.TryShow(null,"ShowMessage",NotificationFixtures.Kind.Center,
 CompatibilityFixtures.Run(Check);
 string repositoryRoot=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
 ConfigFixtures.Run(Check,File.ReadAllText(Path.Combine(repositoryRoot,"thunderstore/friends.valheim.wantedextensions.cfg.example")));
+ServerConnectionFixtures.Run(Check);
 if (args.Length > 0)
 {
     using var stream = File.OpenRead(args[0]);
@@ -101,6 +102,13 @@ if (args.Length > 0)
         return metadata.GetString(type.Name) == "Inventory" && metadata.GetString(member.Name) is "RemoveItem" or "AddItem" or "CanAddItem";
     });
     Check(!fixedInventoryApi,"plugin does not bind to fixed inventory payment/refund signatures");
+    bool privatePeerLookup = metadata.MemberReferences.Any(handle =>
+    {
+        var member = metadata.GetMemberReference(handle);
+        if (metadata.GetString(member.Name) != "GetServerPeerID" || member.Parent.Kind != HandleKind.TypeReference) return false;
+        return metadata.GetString(metadata.GetTypeReference((TypeReferenceHandle)member.Parent).Name) == "ZRoutedRpc";
+    });
+    Check(!privatePeerLookup,"plugin has no compiled call to inaccessible ZRoutedRpc.GetServerPeerID");
     if (args.Length > 1)
         Check(metadata.GetAssemblyDefinition().Version == Version.Parse(args[1]), "packaged assembly has the expected release version");
 }
