@@ -2,13 +2,15 @@
 
 ![Wanted Extensions logo](https://raw.githubusercontent.com/lowejay/WantedExtensions/main/thunderstore/icon.png)
 
-**Bigger reward chests. Paid notice rerolls. Settings your server controls.**
+**A fan-made extension for [Wanted by Flap](https://thunderstore.io/c/valheim/p/Flap/Wanted/). Install the original Wanted 1.0.2 mod first.**
 
-An independent add-on for [Wanted by Flap](https://thunderstore.io/c/valheim/p/Flap/Wanted/), built for Valheim co-op and dedicated servers. Requires **Wanted 1.0.2**.
+Adds larger reward chests, paid notice rerolls and settings your server controls. Designed for Valheim co-op and dedicated servers.
 
-[Source code](https://github.com/lowejay/WantedExtensions) · [Report an issue](https://github.com/lowejay/WantedExtensions/issues) · [Support on Ko-fi](https://ko-fi.com/lowejay)
+This is an independent fan project, not an official Wanted release. Wanted's author has not been contacted about this project; no affiliation or endorsement is claimed.
 
-**Experimental — version 0.1.6.** Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
+[Original Wanted mod](https://thunderstore.io/c/valheim/p/Flap/Wanted/) · [Extension source code](https://github.com/lowejay/WantedExtensions) · [Feedback and feature requests](https://github.com/lowejay/WantedExtensions/issues)
+
+**Wanted Extensions 0.1.6 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
 
 ## What it adds
 
@@ -84,13 +86,31 @@ A larger chest still has finite capacity: check that all reward stacks, coins an
 
 Payment recovery uses local receipt files. Keep `friends.valheim.wantedextensions.receipts.json` and its backup in each client's config folder; do not delete or share them. Confirmed refunds wait for inventory space. Ambiguous crash/rollback states may need manual reconciliation, so a timeout alone does not establish that a refund is owed. Player, world and local receipt saves are not atomic, and this mod is not an anti-cheat system. Matching extension versions are not enforced at login.
 
-## Help and bug reports
+## Feedback, feature requests and bug reports
 
-[Open a GitHub issue](https://github.com/lowejay/WantedExtensions/issues) with your Valheim, BepInEx, Wanted and extension versions, steps to reproduce, and the relevant section of `BepInEx/LogOutput.log`. Include relevant UI or chest mods. Remove credentials and private server details from public logs.
+Have an idea, a balance suggestion or a problem with Wanted Extensions? **[Post it in this extension's GitHub Issues](https://github.com/lowejay/WantedExtensions/issues/new)**. You can also [browse existing requests and reports](https://github.com/lowejay/WantedExtensions/issues).
 
-## Support development
+For bugs, include your Valheim, BepInEx, Wanted and extension versions, steps to reproduce, and the relevant section of `BepInEx/LogOutput.log`. Include relevant UI or chest mods. Remove credentials and private server details from public logs.
 
-If Wanted Extensions helps your server, you can support its development on **[Ko-fi](https://ko-fi.com/lowejay)**. Donations are optional; all features are available without donating.
+For feedback about the original Wanted mod itself, use the author's links on the [original mod page](https://thunderstore.io/c/valheim/p/Flap/Wanted/).
+
+## Future ideas
+
+Player-posted requests, chosen-reward commissions, large staged projects and biome/item filters are **TODO ideas, not features in 0.1.6**. See the [TODO list](https://github.com/lowejay/WantedExtensions/blob/main/TODO.md) and share suggestions through GitHub Issues. No release schedule is promised.
+
+## Support the original mod first
+
+Wanted Extensions builds on **Wanted by Flap**. Please support the original creator first: visit the [Wanted mod page](https://thunderstore.io/c/valheim/p/Flap/Wanted/), share your appreciation and follow any support links the author provides there. The original project is also available on [GitHub](https://github.com/admiralflapplak/valheim-mods).
+
+## Support this fan-made extension
+
+After supporting the original mod, if you would also like to support lowejay's work on Wanted Extensions, you can do so on **[Ko-fi](https://ko-fi.com/lowejay)**. Donations are optional; all extension features are available without donating.
+
+## Open-source license
+
+The original Wanted Extensions code, tests, build tools and documentation are available under the **[MIT License](https://github.com/lowejay/WantedExtensions/blob/main/LICENSE)**. You may use, modify and redistribute them under its terms.
+
+This license does not cover Wanted, external dependencies, game assets or the logo artwork. See [attribution and license scope](https://github.com/lowejay/WantedExtensions/blob/main/NOTICE.md) for details.
 
 ## Credits
 

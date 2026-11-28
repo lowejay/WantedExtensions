@@ -19,7 +19,7 @@ DEPENDENCIES = {
     "ValheimModding-JsonDotNET-13.0.4",
 }
 TEMPLATE = "plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example"
-REQUIRED = {"manifest.json", "README.md", "icon.png", "plugins/WantedExtensions/WantedExtensions.dll", TEMPLATE}
+REQUIRED = {"manifest.json", "README.md", "icon.png", "LICENSE", "NOTICE.md", "plugins/WantedExtensions/WantedExtensions.dll", TEMPLATE}
 ALLOWED = REQUIRED | {"CHANGELOG.md", "plugins/WantedExtensions/WantedExtensions.pdb"}
 
 
@@ -106,7 +106,7 @@ def validate_archive(path, expected_dll=None):
         template = archive.read(TEMPLATE).decode("utf-8")
         need("[Chest]" in template and "[Reroll]" in template and "CostAmount = 100" in template,
              "Missing or invalid config example")
-        for name in ("README.md", "CHANGELOG.md"):
+        for name in ("README.md", "CHANGELOG.md", "LICENSE", "NOTICE.md"):
             if name in names:
                 raw = archive.read(name)
                 need(not raw.startswith(b"\xef\xbb\xbf"), f"{name} has a UTF-8 BOM")
@@ -145,6 +145,8 @@ def main():
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in ("manifest.json", "icon.png", "README.md", "CHANGELOG.md"):
             archive.write(ROOT / "thunderstore" / name, name)
+        for name in ("LICENSE", "NOTICE.md"):
+            archive.write(ROOT / name, name)
         archive.write(args.dll, "plugins/WantedExtensions/WantedExtensions.dll")
         archive.write(ROOT / "thunderstore/friends.valheim.wantedextensions.cfg.example", TEMPLATE)
         pdb = args.dll.with_suffix(".pdb")

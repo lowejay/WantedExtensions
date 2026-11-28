@@ -2,6 +2,8 @@
 
 ## 0.1.6
 
+- Clarify that Wanted Extensions is an unofficial fan-made extension requiring Wanted 1.0.2. Put support for the original mod first and add direct extension feedback/feature-request links.
+- License the original extension code and documentation under MIT, include license/attribution notices in both packages, and record deferred request-board ideas in TODO.md.
 - Add the Wanted Extensions logo, a clearer installation/configuration guide and an optional Ko-fi support link. Refresh the package description.
 - Add optional SeneaL UI chest-preview compatibility. Aiming at Wanted's wood or notices suppresses the preview; aiming at the attached chest retains SeneaL's normal preview and access checks.
 - Detect SeneaL without requiring or bundling it. Unsupported preview APIs or adapter failures warn and retain the original UI behaviour without disabling rerolls or chest capacity.

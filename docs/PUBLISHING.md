@@ -16,6 +16,8 @@ manifest.json
 README.md
 icon.png
 CHANGELOG.md
+LICENSE
+NOTICE.md
 plugins/WantedExtensions/WantedExtensions.dll
 plugins/WantedExtensions/WantedExtensions.pdb
 plugins/WantedExtensions/friends.valheim.wantedextensions.cfg.example
@@ -29,7 +31,7 @@ Edit thunderstore/manifest.json. Keep WantedExtensions as the package name and u
 
 Dependencies are BepInExPack, Wanted 1.0.2 and the shared JsonDotNET runtime package. No optional profile mods are required. Dependency existence, team permissions and name/version availability are checked by the live service; local checks cannot establish them.
 
-The public README discloses experimental status and AI assistance. Follow the Valheim community's current rules and select appropriate available categories. Choose a source licence deliberately; public GitHub visibility alone does not grant an open-source licence.
+The public README discloses experimental status and AI assistance. Follow the Valheim community's current rules and select appropriate available categories. The extension's original code and documentation use the MIT License. Include LICENSE and NOTICE.md in both distributions; preserve the distinction between the extension's license and Wanted/external dependencies or artwork. Keep the original Wanted support links before the extension's donation link, and retain the fan-made/non-endorsement statement.
 
 ## Upload
 

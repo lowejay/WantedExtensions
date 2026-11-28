@@ -31,6 +31,8 @@ class PackageChecks(unittest.TestCase):
             "manifest.json": json.dumps(self.manifest).encode(),
             "README.md": b"# Test package\n",
             "icon.png": png(),
+            "LICENSE": (ROOT / "LICENSE").read_bytes(),
+            "NOTICE.md": (ROOT / "NOTICE.md").read_bytes(),
             "plugins/WantedExtensions/WantedExtensions.dll": b"MZ-test-fixture-not-a-real-assembly",
             package.TEMPLATE: (ROOT / "thunderstore/friends.valheim.wantedextensions.cfg.example").read_bytes(),
         }

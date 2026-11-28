@@ -37,7 +37,7 @@
     <MakeDir Directories="$(Stage)/BepInEx/plugins/WantedExtensions" />
     <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(Stage)/BepInEx/plugins/WantedExtensions" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)/../../thunderstore/friends.valheim.wantedextensions.cfg.example" DestinationFolder="$(Stage)/BepInEx/plugins/WantedExtensions" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../README.md;$(MSBuildProjectDirectory)/../../TESTING.md;$(MSBuildProjectDirectory)/../../CHANGELOG.md" DestinationFolder="$(Stage)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../../README.md;$(MSBuildProjectDirectory)/../../TESTING.md;$(MSBuildProjectDirectory)/../../CHANGELOG.md;$(MSBuildProjectDirectory)/../../LICENSE;$(MSBuildProjectDirectory)/../../NOTICE.md" DestinationFolder="$(Stage)" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(PackageRoot)/WantedExtensions-$(Version)-preview.zip" Overwrite="true" />
   </Target>
 </Project>
