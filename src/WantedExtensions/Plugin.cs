@@ -12,10 +12,11 @@ namespace WantedExtensions
 {
     [BepInPlugin(Guid, "Wanted Extensions", PluginVersion)]
     [BepInDependency(Compatibility.WantedGuid, "1.0.2")]
+    [BepInDependency(PreviewCompatibility.SeneaLGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "friends.valheim.wantedextensions";
-        public const string PluginVersion = "0.1.5";
+        public const string PluginVersion = "0.1.6";
         internal static Plugin Instance = null!;
         internal static RerollSettings? Effective;
         internal static readonly HashSet<BoardAgent> Boards = new HashSet<BoardAgent>();
@@ -71,6 +72,7 @@ namespace WantedExtensions
                 Patch(Compatibility.BoardType, "RequestTake", nameof(Patches.Take), true);
                 Patch(Compatibility.BoardType, "RPC_Take", nameof(Patches.TakeOnOwner), true);
                 Patch(Compatibility.BoardType, "Post", nameof(Patches.Post), true);
+                PreviewCompatibility.Apply(harmony, text => Logger.LogInfo(text));
                 Logger.LogInfo($"Wanted Extensions {PluginVersion} preview loaded for Wanted 1.0.2. Multiplayer acceptance tests are required before live use.");
             }
             catch (Exception e)

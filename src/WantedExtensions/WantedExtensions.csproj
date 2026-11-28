@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>WantedExtensions</AssemblyName>
-    <Version>0.1.5</Version>
+    <Version>0.1.6</Version>
     <ValheimManagedDir Condition="'$(ValheimManagedDir)' == ''">$(VALHEIM_DIR)/valheim_Data/Managed</ValheimManagedDir>
     <BepInExCoreDir Condition="'$(BepInExCoreDir)' == ''">$(BEPINEX_DIR)/core</BepInExCoreDir>
   </PropertyGroup>

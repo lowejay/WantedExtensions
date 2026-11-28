@@ -109,6 +109,22 @@ if (args.Length > 0)
         return metadata.GetString(metadata.GetTypeReference((TypeReferenceHandle)member.Parent).Name) == "ZRoutedRpc";
     });
     Check(!privatePeerLookup,"plugin has no compiled call to inaccessible ZRoutedRpc.GetServerPeerID");
+    Check(!metadata.AssemblyReferences.Any(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name)
+        .StartsWith("SeneaL", StringComparison.OrdinalIgnoreCase)), "optional preview compatibility has no SeneaL assembly dependency");
+    var pluginType = metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).Single(type =>
+        metadata.GetString(type.Namespace) == "WantedExtensions" && metadata.GetString(type.Name) == "Plugin");
+    bool optionalSeneaL = pluginType.GetCustomAttributes().Any(handle =>
+    {
+        var attribute = metadata.GetCustomAttribute(handle);
+        if (attribute.Constructor.Kind != HandleKind.MemberReference) return false;
+        var constructor = metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+        if (constructor.Parent.Kind != HandleKind.TypeReference) return false;
+        var type = metadata.GetTypeReference((TypeReferenceHandle)constructor.Parent);
+        if (metadata.GetString(type.Namespace) != "BepInEx" || metadata.GetString(type.Name) != "BepInDependency") return false;
+        var value = metadata.GetBlobReader(attribute.Value);
+        return value.ReadUInt16() == 1 && value.ReadSerializedString() == "seneaL.valheim.ui" && value.ReadInt32() == 2;
+    });
+    Check(optionalSeneaL, "SeneaL load ordering uses a soft dependency, so servers and profiles without it can load");
     if (args.Length > 1)
         Check(metadata.GetAssemblyDefinition().Version == Version.Parse(args[1]), "packaged assembly has the expected release version");
 }

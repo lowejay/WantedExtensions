@@ -6,7 +6,7 @@ Build the Release DLL using the reference paths in README.md, then run:
 
 ```sh
 python tools/package_thunderstore.py
-python tools/package_thunderstore.py --check artifacts/WantedExtensions-0.1.5-thunderstore.zip
+python tools/package_thunderstore.py --check artifacts/WantedExtensions-0.1.6-thunderstore.zip
 ```
 
 The builder runs code/artifact checks, validates the manifest/project/plugin versions and creates a ZIP with these root files:

@@ -2,7 +2,7 @@
 
 An independent companion for **Wanted 1.0.2**: configurable reward-chest capacity and paid player rerolls. Requires the original Wanted mod and is not affiliated with or endorsed by its author.
 
-**Experimental 0.1.5.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
+**Experimental 0.1.6.** Builds and automated checks pass, but the current version has not been validated in a live dedicated-server session. Test on a copied world with disposable characters before normal play. Full modpack compatibility is not established.
 
 ## Features
 
@@ -11,6 +11,7 @@ An independent companion for **Wanted 1.0.2**: configurable reward-chest capacit
 - Default payment is **100 Coins** from the requesting player's inventory. The server can choose another existing inventory-item prefab and quantity; equipped items are excluded.
 - Rerolls replace untaken notices: **70% same count, 15% one fewer, 15% one more**, limited to at least one and Wanted's configured maximum. An empty board cannot be paid to restock.
 - A two-second minimum per-board lock provides busy/wait feedback and prevents overlapping purchases. Pending payment reservations can last longer.
+- When SeneaL UI is installed, chest previews are suppressed while aiming at Wanted's wood or notices; aiming at the attached chest keeps its preview.
 - Normal dawn restocking stays under Wanted's control. Held notices, their promised rewards and chest contents are not rerolled.
 
 ## Install
@@ -54,6 +55,7 @@ Version 0.1.5 fixes settings sync access errors caused by a private routed-RPC h
 
 - Only Wanted **1.0.2** is enabled. A future Wanted update needs a compatibility review; avoid independently updating that dependency until supported.
 - Uses the loaded game's registered chest-open response and supported inventory method signatures. Unsupported bindings prevent new payment and report a diagnostic; notification failures fall back to the log.
+- Optional SeneaL UI preview compatibility targets the `HoverView.Previewable(Container)` API found in UI **1.2.10**. SeneaL is not required or bundled. An unsupported API logs a warning and leaves its preview behaviour in place; rerolls and chest capacity remain available. Other preview mods need separate investigation. Live SeneaL verification remains pending.
 - MultiUserChest is not disabled or excluded. No conflict has been reproduced, but simultaneous chest use and the full profile still need in-game testing.
 - ServerCharacters save/disconnect/rollback testing is deferred. Its presence does not make player, world and receipt saves atomic.
 - Player inventory remains client-owned under Valheim's cooperative networking. This is not an anti-cheat or fully server-authoritative economy. Matching extension installations are not yet enforced at login.
