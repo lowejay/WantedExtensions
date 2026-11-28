@@ -16,3 +16,4 @@ lib/
 /docs/PACKAGE-CHECK.md
 .env*
 *.receipts.json*
+/TODO.md

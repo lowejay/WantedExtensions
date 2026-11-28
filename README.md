@@ -94,10 +94,6 @@ For bugs, include your Valheim, BepInEx, Wanted and extension versions, steps to
 
 For feedback about the original Wanted mod itself, use the author's links on the [original mod page](https://thunderstore.io/c/valheim/p/Flap/Wanted/).
 
-## Future ideas
-
-Player-posted requests, chosen-reward commissions, large staged projects and biome/item filters are **TODO ideas, not features in 0.1.6**. See the [TODO list](https://github.com/lowejay/WantedExtensions/blob/main/TODO.md) and share suggestions through GitHub Issues. No release schedule is promised.
-
 ## Support the original mod first
 
 Wanted Extensions builds on **Wanted by Flap**. Please support the original creator first: visit the [Wanted mod page](https://thunderstore.io/c/valheim/p/Flap/Wanted/), share your appreciation and follow any support links the author provides there. The original project is also available on [GitHub](https://github.com/admiralflapplak/valheim-mods).
