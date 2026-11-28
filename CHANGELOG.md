@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.7
+
+- Decline empty-board rerolls immediately in the hover/request/payment checks, before checking inventory cost or creating a receipt. Keep the board-owner rejection as well.
+- Explicitly skip minus outcomes at one notice and plus outcomes at Wanted's configured maximum. Blocked outcomes keep the count unchanged; default boundary chances remain 85% unchanged / 15% allowed change.
+- Count only valid contracts within Wanted's ten physical slots, matching its board display; ignore empty, invalid or out-of-range saved slots.
+- Validate generated notice counts before offering payment, and recheck the actual snapshots, one-notice change and current cap before committing. Invalid or stale paid offers use the existing cancellation/refund path; completed purchases stay idempotent.
+- Add count/transaction regression checks, including all 5,500 default roll/count/cap combinations and forced 100% minus/plus settings. In-game verification remains pending.
+
 ## 0.1.6
 
 - Clarify that Wanted Extensions is an unofficial fan-made extension requiring Wanted 1.0.2. Put support for the original mod first and add direct extension feedback/feature-request links.

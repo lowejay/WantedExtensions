@@ -2,10 +2,10 @@
 
 ## Automated checks
 
-The 0.1.6 reference-assembly build succeeded with no warnings or errors. Eighty-nine code/artifact checks passed: 82 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
+The 0.1.7 reference-assembly build succeeded with no warnings or errors. One hundred and eight code/artifact checks passed: 101 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
 
 ```sh
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.6.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.7.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 ```
 
@@ -52,3 +52,19 @@ In-game acceptance is still required; automated checks do not execute Unity, Har
 3. Hover the attached chest: its contents still preview. Confirm an ordinary chest still previews, and restricted chests keep their access checks. Turning off SeneaL's preview must still work.
 4. Take a notice, reroll from the wood, open/close the chest and complete a contract. Verify the reward and hand-in flow and all expanded slots remain intact.
 5. Launch a profile without SeneaL: extension startup, settings, rerolls and chest capacity must work without a missing-dependency error. Dedicated servers do not need SeneaL.
+
+## Empty boards and notice-count boundaries (0.1.7)
+
+An empty board fails the shared hover/request/payment eligibility check before inventory-cost checks or receipt creation. The board owner repeats the check before offering payment. The integer roll already clamped its results in earlier builds; 0.1.7 explicitly skips disallowed changes and adds checks at generation and transaction commit. The original runtime report has not been reproduced in Unity here.
+
+Counts now use only valid contracts in Wanted 1.0.2's first ten physical slots, matching its Read/Count/display behaviour. Serialized entries beyond those slots cannot make an empty visible board eligible. The owner's generated payload must match the rolled count. Before committing a paid offer, the current configured maximum, minimum of one, change of at most one and actual before/after snapshot counts must all be valid. A cap lowered during an uncommitted payment can cancel/refund that offer. Already committed receipts retain their outcome even if the cap later changes.
+
+The new fixtures cover blank/null/invalid and sparse slots, data outside the physical board, empty-board rejection, forced 100% minus/plus, a one-slot cap, all 5,500 default roll/count/cap combinations, serialized count mismatches, zero/over-cap proposals, changed caps and committed duplicate receipts. The existing 70/15/15 and 85/15 boundary checks still pass. These execute shared rules and transaction logic, not Unity, actual inventory deductions or live RPC ordering.
+
+In-game retest with 0.1.7 on the server and clients:
+
+1. On a new empty board or after taking its last notice, hover and Shift+Use: show the empty-board/dawn message, no paid-reroll hint, no cost check, no new receipt and no item deduction. Repeat with insufficient payment items.
+2. Leave one notice and temporarily configure 0/100/0 chances: repeated successful rerolls replace it but always retain exactly one notice. With a single-notice Wanted maximum, both forced-minus and forced-plus must keep one.
+3. Fill to Wanted's configured maximum (including a maximum below ten), set 0/0/100 and repeat: the count never exceeds that maximum. Restore 70/15/15 afterwards; blocked boundary outcomes keep the count unchanged rather than redistributing to the opposite outcome.
+4. Exercise a normal interior count and confirm both legal additions and subtractions. Check ordinary notice taking, dawn restocking, chest contents and exact payment for successful rerolls.
+5. With two clients, test a last-notice take/reroll race and a cap change during a pending purchase. Declines/cancellations must not create notices from an empty board or double-charge; normal refund/journal recovery rules still apply.

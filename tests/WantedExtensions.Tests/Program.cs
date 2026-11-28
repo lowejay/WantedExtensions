@@ -21,7 +21,7 @@ config.CooldownSeconds=double.NaN;
 try { config.Validate(); throw new Exception("NaN accepted"); } catch (ArgumentException) { Check(true,"invalid cooldown rejected"); }
 config.CooldownSeconds=2;
 Check(Rules.Fits(5,8,new[]{(4,7)}) && !Rules.Fits(5,2,new[]{(4,7)}), "occupied cells prevent unsafe shrinking");
-Transaction Tx() => new() { Before="old", After="new", Expires=15, CooldownUntil=2 };
+Transaction Tx() => new() { Before="old", After="new", BeforeCount=3, AfterCount=3, Expires=15, CooldownUntil=2 };
 var t=Tx();
 Check(t.Busy(0) && t.Busy(3),"reservation stays locked beyond minimum cooldown while payment is pending");
 Check(t.Decide(1,"old",true,false)=="committed", "valid paid reservation commits");
@@ -73,6 +73,7 @@ CompatibilityFixtures.Run(Check);
 string repositoryRoot=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
 ConfigFixtures.Run(Check,File.ReadAllText(Path.Combine(repositoryRoot,"thunderstore/friends.valheim.wantedextensions.cfg.example")));
 ServerConnectionFixtures.Run(Check);
+RerollFixtures.Run(Check);
 if (args.Length > 0)
 {
     using var stream = File.OpenRead(args[0]);

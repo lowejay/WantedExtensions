@@ -65,6 +65,9 @@ namespace WantedExtensions
         }
         internal bool CanPurchase(out string problem)
         {
+            if (!IsAvailable) { problem = "Board is not ready."; return false; }
+            var countProblem = Rules.RequestProblem(Compatibility.Count(Notices), Compatibility.MaxNotices());
+            if (countProblem != null) { problem = countProblem; return false; }
             problem = InventoryApi.Problem ?? "";
             if (problem.Length == 0 && !TryOpenReply(out _)) problem = "Unrecognised chest-open response; check the BepInEx log.";
             if (problem.Length > 0) { ReportCompatibility(problem); return false; }
@@ -197,10 +200,13 @@ namespace WantedExtensions
             { Reply(sender,"rejected",message.Id,message:"The server's reroll payment item is invalid. Ask an admin to check CostItem."); return; }
             string before = Notices;
             int current = Compatibility.Count(before), maximum = Compatibility.MaxNotices();
-            if (current == 0 || current > maximum)
-            { Reply(sender,"rejected",message.Id,message: current == 0 ? "This board is empty. Wait for dawn restocking." : "The board exceeds its configured maximum. Take notices before rerolling."); return; }
+            var countProblem = Rules.RequestProblem(current, maximum);
+            if (countProblem != null)
+            { Reply(sender,"rejected",message.Id,message: countProblem); return; }
             int count = Rules.RollCount(current, maximum, settings, random.Next(100));
             string after = Compatibility.Generate(count, random); // Generate before asking for payment.
+            if (Compatibility.Count(after) != count || Rules.CountChangeProblem(current, count, maximum) != null)
+            { Reply(sender,"rejected",message.Id,message:"Could not generate the requested notice count. No payment taken."); return; }
             if (state.Active != null)
             {
                 if (state.Active.State == "prepared") state.Active.Decide(Plugin.Now, before, false, box.IsInUse());
@@ -226,7 +232,8 @@ namespace WantedExtensions
             if (tx.PlayerId != message.Character) return;
             if (tx.State == "prepared" && message.Action != "query")
             {
-                string result = tx.Decide(Plugin.Now, Notices, message.Action == "paid", box.IsInUse());
+                string result = tx.Decide(Plugin.Now, Notices, message.Action == "paid", box.IsInUse(),
+                    Compatibility.MaxNotices(), Compatibility.Count);
                 if (result == "committed")
                 {
                     // Persist one transaction record containing both snapshots before changing notices.

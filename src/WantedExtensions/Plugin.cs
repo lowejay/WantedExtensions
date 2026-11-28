@@ -16,7 +16,7 @@ namespace WantedExtensions
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "friends.valheim.wantedextensions";
-        public const string PluginVersion = "0.1.6";
+        public const string PluginVersion = "0.1.7";
         internal static Plugin Instance = null!;
         internal static RerollSettings? Effective;
         internal static readonly HashSet<BoardAgent> Boards = new HashSet<BoardAgent>();

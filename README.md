@@ -10,7 +10,7 @@ This is an independent fan project, not an official Wanted release. Wanted's aut
 
 [Original Wanted mod](https://thunderstore.io/c/valheim/p/Flap/Wanted/) · [Extension source code](https://github.com/lowejay/WantedExtensions) · [Feedback and feature requests](https://github.com/lowejay/WantedExtensions/issues)
 
-**Wanted Extensions 0.1.6 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
+**Wanted Extensions 0.1.7 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
 
 ## What it adds
 
@@ -24,7 +24,9 @@ This is an independent fan project, not an official Wanted release. Wanted's aut
 | Live settings | Server config edits reload and sync to clients without a config restart. |
 | Optional SeneaL support | Suppresses chest previews over the board's wood and notices, while retaining the chest preview. |
 
-Wanted still handles its normal **dawn restock**. Rerolls leave player-held contracts, promised rewards and chest contents intact. Notice counts stay between one and Wanted's maximum; an empty board cannot be paid to restock.
+Wanted still handles its normal **dawn restock**. Rerolls leave player-held contracts, promised rewards and chest contents intact. **An empty board declines rerolls before checking or taking payment.**
+
+Notice counts stay between **one and Wanted's configured maximum**. At one notice, a minus outcome keeps one; at the maximum, a plus outcome keeps the count unchanged. With the default chances, that means **85% unchanged / 15% add** at the minimum and **85% unchanged / 15% subtract** at the maximum. If the maximum is one, the count always stays one. Notices are still replaced on a successful reroll, even when the count stays the same.
 
 ## Install and play
 
@@ -118,7 +120,7 @@ Use the .NET 8 SDK and reference assemblies from your Valheim installation and a
 
 ```sh
 dotnet build src/WantedExtensions -c Release -p:ValheimManagedDir="/path/to/Valheim/valheim_Data/Managed" -p:BepInExCoreDir="/path/to/profile/BepInEx/core"
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.6.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.7.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 python tools/package_thunderstore.py
 ```

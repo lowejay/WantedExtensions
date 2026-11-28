@@ -50,13 +50,14 @@ namespace WantedExtensions
         internal static int MaxNotices()
         {
             object config = Maximum.GetValue(null);
-            return Math.Max(1, Math.Min(10, (int)config.GetType().GetProperty("Value")!.GetValue(config, null)));
+            return Math.Max(1, Math.Min(Rules.NoticeSlots, (int)config.GetType().GetProperty("Value")!.GetValue(config, null)));
         }
-        internal static int Count(string notices) => notices.Split(';').Count(n => !string.IsNullOrEmpty(n) && Read.Invoke(null, new object[] { n }) != null);
+        internal static int Count(string notices) => Rules.CountNotices(notices, n => Read.Invoke(null, new object[] { n }) != null);
         internal static string Generate(int count, System.Random random)
         {
-            var slots = new string[10];
-            var indices = Enumerable.Range(0, 10).OrderBy(_ => random.Next()).Take(count).ToArray();
+            if (count < 1 || count > Rules.NoticeSlots) throw new ArgumentOutOfRangeException(nameof(count));
+            var slots = new string[Rules.NoticeSlots];
+            var indices = Enumerable.Range(0, Rules.NoticeSlots).OrderBy(_ => random.Next()).Take(count).ToArray();
             foreach (int slot in indices)
             {
                 var contract = Make.Invoke(null, new object[] { random });

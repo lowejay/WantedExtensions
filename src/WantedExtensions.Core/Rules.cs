@@ -30,14 +30,43 @@ namespace WantedExtensions.Core
 
     public static class Rules
     {
+        public const int NoticeSlots = 10; // Wanted 1.0.2's physical board slots.
+
+        public static int CountNotices(string? notices, Func<string, bool> isContract)
+        {
+            var slots = (notices ?? "").Split(';');
+            int count = 0;
+            for (int i = 0; i < Math.Min(slots.Length, NoticeSlots); i++)
+                if (!string.IsNullOrEmpty(slots[i]) && isContract(slots[i])) count++;
+            return count;
+        }
+
+        public static string? RequestProblem(int current, int maximum)
+        {
+            if (maximum < 1 || maximum > NoticeSlots) return "The board's notice limit is invalid. Check Wanted's settings.";
+            if (current < 1) return "This board is empty. Wait for dawn restocking.";
+            if (current > maximum) return "The board exceeds its configured maximum. Take notices before rerolling.";
+            return null;
+        }
+
+        public static string? CountChangeProblem(int before, int after, int maximum)
+        {
+            string? problem = RequestProblem(before, maximum);
+            if (problem != null) return problem;
+            if (after < 1 || after > maximum || Math.Abs(after - before) > 1)
+                return "The reroll would exceed the allowed notice counts. Please try again.";
+            return null;
+        }
+
         // Boundary outcomes remain unchanged: don't redistribute the 15% elsewhere.
         public static int RollCount(int current, int maximum, RerollSettings settings, int roll)
         {
             settings.Validate();
-            if (current < 1 || maximum < 1 || current > maximum || roll < 0 || roll >= 100)
+            if (RequestProblem(current, maximum) != null || roll < 0 || roll >= 100)
                 throw new ArgumentOutOfRangeException();
-            int delta = roll < settings.Same ? 0 : roll < settings.Same + settings.Minus ? -1 : 1;
-            return Math.Max(1, Math.Min(maximum, current + delta));
+            if (roll < settings.Same) return current;
+            if (roll < settings.Same + settings.Minus) return current > 1 ? current - 1 : current;
+            return current < maximum ? current + 1 : current;
         }
 
         public static bool Fits(int columns, int rows, IEnumerable<(int x, int y)> positions)
@@ -67,7 +96,8 @@ namespace WantedExtensions.Core
 
         public bool Busy(double now) => State == "prepared" && now < Expires || now < CooldownUntil;
 
-        public string Decide(double now, string currentNotices, bool paid, bool chestInUse)
+        public string Decide(double now, string currentNotices, bool paid, bool chestInUse,
+            int maximum = Rules.NoticeSlots, Func<string, int>? countNotices = null)
         {
             if (State != "prepared") return State;
             if (!paid || now >= Expires || chestInUse || currentNotices != Before)
@@ -75,6 +105,16 @@ namespace WantedExtensions.Core
                 State = "cancelled";
                 Reason = !paid ? "Payment unavailable." : now >= Expires ? "Reroll reservation expired." :
                     chestInUse ? "Someone is using this board's chest." : "The board changed; please try again.";
+                return State;
+            }
+            string? countProblem = Rules.CountChangeProblem(BeforeCount, AfterCount, maximum);
+            if (countProblem == null && countNotices != null &&
+                (countNotices(Before) != BeforeCount || countNotices(After) != AfterCount))
+                countProblem = "The reroll's notice data does not match its count. Please try again.";
+            if (countProblem != null)
+            {
+                State = "cancelled";
+                Reason = countProblem;
             }
             else State = "committed";
             return State;
