@@ -14,6 +14,10 @@ namespace WantedExtensions.Core
         public int Minus = 15;
         public int Plus = 15;
         public double CooldownSeconds = 2;
+        public bool BoardDailyLimitEnabled;
+        public int BoardDailyLimit = 5;
+        public bool PlayerDailyLimitEnabled;
+        public int PlayerDailyLimit = 3;
 
         public void Validate()
         {
@@ -25,6 +29,8 @@ namespace WantedExtensions.Core
                 throw new ArgumentException("Reroll chances must be non-negative and total 100.");
             if (double.IsNaN(CooldownSeconds) || double.IsInfinity(CooldownSeconds) || CooldownSeconds < 2 || CooldownSeconds > 60)
                 throw new ArgumentException("Cooldown must be 2–60 seconds.");
+            if (BoardDailyLimit < 1 || BoardDailyLimit > 1000 || PlayerDailyLimit < 1 || PlayerDailyLimit > 1000)
+                throw new ArgumentException("Daily limits must be between 1 and 1000; disable their toggles for unlimited rerolls.");
         }
     }
 
@@ -93,8 +99,13 @@ namespace WantedExtensions.Core
         public double CooldownUntil;
         public string State = "prepared";
         public string Reason = "";
+        public bool NeedsDailyQuota;
+        public bool QuotaSettled;
+        public long PlayerObjectUser;
+        public uint PlayerObjectId;
 
-        public bool Busy(double now) => State == "prepared" && now < Expires || now < CooldownUntil;
+        public bool Busy(double now) => State == "committing" ||
+            (State == "prepared" || State == "reserving") && now < Expires || now < CooldownUntil;
 
         public string Decide(double now, string currentNotices, bool paid, bool chestInUse,
             int maximum = Rules.NoticeSlots, Func<string, int>? countNotices = null)

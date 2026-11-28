@@ -50,6 +50,8 @@ namespace WantedExtensions
             if (!__instance.GetComponentInParent<BoardAgent>().CanPurchase(out var problem))
             { __result += "\nReroll unavailable: " + problem; return; }
             __result += $"\n[Shift + Use] Reroll notices ({s.CostAmount} {s.CostItem})";
+            if (s.BoardDailyLimitEnabled) __result += $"\nBoard limit: {s.BoardDailyLimit} successful rerolls per day.";
+            if (s.PlayerDailyLimitEnabled) __result += $"\nYour limit: {s.PlayerDailyLimit} per day across all boards.";
         }
         internal static bool ContainerInteract(Container __instance, ref bool __result)
         {

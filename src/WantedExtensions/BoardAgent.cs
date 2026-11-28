@@ -34,6 +34,8 @@ namespace WantedExtensions
         private Container box = null!;
         private readonly System.Random random = new System.Random();
         private float nextTick;
+        private float nextQuota;
+        private string? quotaWarning;
         private bool registered;
         private readonly HashSet<string> compatibilityProblems = new HashSet<string>();
 
@@ -55,6 +57,7 @@ namespace WantedExtensions
         }
         internal bool IsAvailable => view != null && view.IsValid();
         internal ZDOID Id => view.GetZDO().m_uid;
+        internal long Owner => view.GetZDO().GetOwner();
         internal bool TryOpenReply(out string reply)
         {
             reply = "";
@@ -127,9 +130,18 @@ namespace WantedExtensions
                 if (!registered || !view.IsOwner()) return;
                 var state = State();
                 var active = state.Active;
-                if (active?.State == "prepared" && Plugin.Now >= active.Expires)
+                if (active == null) return;
+                if ((active.State == "prepared" || active.State == "reserving") && Plugin.Now >= active.Expires)
                 {
-                    active.Decide(Plugin.Now, Notices, false, box.IsInUse()); Save(state);
+                    if (active.State=="reserving") active.CooldownUntil=0; // No payment was offered.
+                    active.State="cancelled"; active.Reason="Reroll reservation expired. No reroll applied."; Save(state);
+                }
+                if (active.NeedsDailyQuota && !active.QuotaSettled && Time.unscaledTime>=nextQuota)
+                {
+                    nextQuota=Time.unscaledTime+2;
+                    if (active.State=="reserving") DailyLimits.Send(this,active,"reserve");
+                    else if (active.State=="committing") DailyLimits.Send(this,active,"commit");
+                    else if (active.State=="cancelled") DailyLimits.Send(this,active,"release");
                 }
             }
             catch (Exception e) { Plugin.Error(e); }
@@ -194,6 +206,8 @@ namespace WantedExtensions
             if (settings == null || !settings.Enabled) { Reply(sender,"rejected",message.Id,message:"Rerolls are unavailable; waiting for valid server settings."); return; }
             if (!CanPurchase(out var problem)) { Reply(sender,"rejected",message.Id,message: problem + " No payment taken."); return; }
             if (state.Active?.Busy(Plugin.Now) == true) { Reply(sender,"rejected",message.Id,message:"Someone is rerolling this board. Please wait."); return; }
+            if (state.Active?.NeedsDailyQuota==true && !state.Active.QuotaSettled)
+            { Reply(sender,"rejected",message.Id,message:"The previous daily-limit reservation is still being settled. Please wait."); return; }
             if (box.IsInUse()) { Reply(sender,"rejected",message.Id,message:"Someone is using this board's chest. Please wait."); return; }
             var prefab = ZNetScene.instance.GetPrefab(settings.CostItem);
             if (prefab == null || prefab.GetComponent<ItemDrop>() == null)
@@ -219,9 +233,12 @@ namespace WantedExtensions
             state.Active = new Transaction { Id = message.Id, PlayerPeer = sender, PlayerId = message.Character,
                 Before = before, After = after, BeforeCount = current, AfterCount = count,
                 CostItem = settings.CostItem, CostAmount = settings.CostAmount,
+                // Always ask the server: a recently enabled cap must not be bypassed
+                // while the area's owner still has an older settings snapshot.
+                NeedsDailyQuota = true, State="reserving", PlayerObjectUser=message.PlayerUser, PlayerObjectId=message.PlayerObject,
                 Expires = Plugin.Now + 15, CooldownUntil = Plugin.Now + settings.CooldownSeconds };
             Save(state);
-            Reply(sender, "offer", message.Id, state.Active);
+            nextQuota=Time.unscaledTime+2; DailyLimits.Send(this,state.Active,"reserve");
         }
         private static Transaction? Find(BoardState state, string id) => state.Active?.Id == id ? state.Active : state.History.FirstOrDefault(t => t.Id == id);
         private void Finish(long sender, Wire message, BoardState state)
@@ -236,20 +253,90 @@ namespace WantedExtensions
                     Compatibility.MaxNotices(), Compatibility.Count);
                 if (result == "committed")
                 {
+                    if (tx.NeedsDailyQuota)
+                    {
+                        tx.State="committing"; Save(state);
+                        nextQuota=Time.unscaledTime+2; DailyLimits.Send(this,tx,"commit"); return;
+                    }
                     // Persist one transaction record containing both snapshots before changing notices.
                     Save(state);
-                    view.GetZDO().Set(Compatibility.NoticeKey, tx.After);
-                    Compatibility.Redraw(gameObject);
+                    Publish(tx);
                 }
-                else Save(state);
+                else
+                {
+                    Save(state);
+                    if (tx.NeedsDailyQuota && !tx.QuotaSettled) DailyLimits.Send(this,tx,"release");
+                }
             }
             else if (tx.State == "committed" && Notices == tx.Before && state.Active == tx)
             {
                 // Recover the interruption between persisting the decision and publishing the new notices.
-                view.GetZDO().Set(Compatibility.NoticeKey, tx.After);
-                Compatibility.Redraw(gameObject);
+                Publish(tx);
             }
+            if (tx.State=="committing") DailyLimits.Send(this,tx,"commit");
+            else if (tx.State=="reserving") DailyLimits.Send(this,tx,"reserve");
             Reply(sender, "result", message.Id, tx);
+        }
+
+        private void Publish(Transaction tx)
+        {
+            if (Notices!=tx.Before) return; // A later legitimate take must not be overwritten during recovery.
+            view.GetZDO().Set(Compatibility.NoticeKey,tx.After);
+            Compatibility.Redraw(gameObject);
+        }
+
+        internal void QuotaReply(QuotaWire wire)
+        {
+            if (!IsAvailable || !view.IsOwner()) return;
+            var state=State();
+            var tx=Find(state,wire.Id);
+            if (tx==null || tx.PlayerId!=wire.Player || !tx.NeedsDailyQuota) return;
+            if (wire.Action=="retry")
+            {
+                if (tx.State=="committing" && quotaWarning!=tx.Id)
+                {
+                    quotaWarning=tx.Id;
+                    Reply(tx.PlayerPeer,"warning",tx.Id,message:"Daily limit confirmation is pending. Do not repeat payment; keep your receipt.");
+                }
+                return;
+            }
+            if (tx.State=="cancelled")
+            {
+                if (wire.Action=="reserved") { DailyLimits.Send(this,tx,"release"); return; }
+                tx.QuotaSettled=true; Save(state); return;
+            }
+            if (tx.State=="reserving")
+            {
+                if (wire.Action=="reserved" || wire.Action=="unlimited")
+                {
+                    if (wire.Action=="unlimited") { tx.NeedsDailyQuota=false; tx.QuotaSettled=true; }
+                    if (Plugin.Now>=tx.Expires || Notices!=tx.Before || box.IsInUse())
+                    {
+                        tx.State="cancelled"; tx.Reason="The board changed or the reservation expired. No payment taken.";
+                        tx.CooldownUntil=0;
+                        Save(state);
+                        if (tx.NeedsDailyQuota) DailyLimits.Send(this,tx,"release");
+                        Reply(tx.PlayerPeer,"result",tx.Id,tx); return;
+                    }
+                    tx.State="prepared"; Save(state); Reply(tx.PlayerPeer,"offer",tx.Id,tx); return;
+                }
+                tx.State="cancelled"; tx.QuotaSettled=true; tx.CooldownUntil=0;
+                tx.Reason=wire.Message.Length>0 ? wire.Message : "Daily allowance could not be reserved. No payment taken.";
+                Save(state); Reply(tx.PlayerPeer,"result",tx.Id,tx); return;
+            }
+            if (tx.State=="committing")
+            {
+                if (wire.Action=="committed")
+                {
+                    tx.State="committed"; tx.QuotaSettled=true; Save(state); Publish(tx);
+                    Reply(tx.PlayerPeer,"result",tx.Id,tx);
+                }
+                else if (wire.Action=="denied" || wire.Action=="cancelled")
+                {
+                    tx.State="cancelled"; tx.QuotaSettled=true; tx.Reason=wire.Message;
+                    Save(state); Reply(tx.PlayerPeer,"result",tx.Id,tx);
+                }
+            }
         }
     }
 }

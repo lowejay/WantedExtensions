@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/WantedExtensions.Core/WantedExtensions.Core.csproj" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="../../src/WantedExtensions/Json.cs" Link="PluginJson.cs" />
+  </ItemGroup>
 </Project>

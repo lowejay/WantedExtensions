@@ -10,7 +10,7 @@ This is an independent fan project, not an official Wanted release. Wanted's aut
 
 [Original Wanted mod](https://thunderstore.io/c/valheim/p/Flap/Wanted/) · [Extension source code](https://github.com/lowejay/WantedExtensions) · [Feedback and feature requests](https://github.com/lowejay/WantedExtensions/issues)
 
-**Wanted Extensions 0.1.7 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
+**Wanted Extensions 0.1.8 is experimental.** This version number belongs to the extension; its required dependency is Wanted **1.0.2**. Automated checks pass; live validation of this build, including the SeneaL preview fix, remains pending. Test on a copied world before updating your main server. See [validation details](https://github.com/lowejay/WantedExtensions/blob/main/TESTING.md).
 
 ## What it adds
 
@@ -21,6 +21,7 @@ This is an independent fan project, not an official Wanted release. Wanted's aut
 | Configurable payment | **100 Coins** per successful reroll; choose another inventory-item prefab and amount. |
 | Notice count variation | **70%** same count, **15%** one fewer, **15%** one more. |
 | Shared-board protection | A **2-second minimum lock** with busy/wait feedback; pending payments can keep it locked longer. |
+| Optional daily caps | Per-board and per-character limits, both **off by default**; reset at dawn. |
 | Live settings | Server config edits reload and sync to clients without a config restart. |
 | Optional SeneaL support | Suppresses chest previews over the board's wood and notices, while retaining the chest preview. |
 
@@ -76,6 +77,27 @@ Keep the complete set of settings when saving. Invalid, incomplete or unreadable
 
 To configure before the first launch, copy the supplied `friends.valheim.wantedextensions.cfg.example` from the plugin folder into `BepInEx/config/` and remove `.example` from its name. This step is optional. Replacing the plugin DLL still requires a restart.
 
+### Optional daily reroll limits
+
+Both limits are **off by default**. Enable either one, or both, in the server config:
+
+```ini
+[DailyLimits]
+BoardEnabled = false
+BoardLimit = 5
+PlayerEnabled = false
+PlayerLimit = 3
+```
+
+- Set `BoardEnabled = true` to allow at most `BoardLimit` successful paid rerolls on each board per in-game day.
+- Set `PlayerEnabled = true` to allow at most `PlayerLimit` successful paid rerolls by the same **character across every board in this world** per in-game day. This is a character limit, not a Steam-account limit.
+- Amounts accept **1–1000**; a disabled toggle means unlimited. When both are enabled, both must have allowance available. Caps reset at dawn using Wanted's world-day clock, not real-world time. Normal dawn restocking does not count.
+- The server reserves allowance before payment. Pending requests can temporarily hold allowance; failures, cancellations and expired reservations do not become successful usage. A paid request crossing dawn is checked against the new day before completion and can cancel/refund if that allowance is unavailable.
+
+Changing boards or reconnecting does not reset a character's recorded usage. Server restarts preserve it in `BepInEx/config/friends.valheim.wantedextensions.limits.<worldUID>.json` and its backup. Keep these server files with world backups; never distribute them to clients or delete them to troubleshoot a payment. If storage is invalid or unavailable, limited rerolls wait or decline rather than silently resetting usage. A paid confirmation may keep the board locked while its result is recovered.
+
+Live config edits can enable, disable or adjust the caps. Disabling them does not erase recorded usage. Rerolls started while both caps are off are not counted retroactively when caps are enabled later. Changing caps during a pending payment can cancel/refund the request. Keep **0.1.8 on the server and every client**; these cooperative limits are not an anti-cheat system. In-game quota/RPC validation remains pending.
+
 ## Compatibility and updating
 
 - **Wanted 1.0.2 only.** Other Wanted versions require a compatibility review.
@@ -120,7 +142,7 @@ Use the .NET 8 SDK and reference assemblies from your Valheim installation and a
 
 ```sh
 dotnet build src/WantedExtensions -c Release -p:ValheimManagedDir="/path/to/Valheim/valheim_Data/Managed" -p:BepInExCoreDir="/path/to/profile/BepInEx/core"
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.7.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.8.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 python tools/package_thunderstore.py
 ```

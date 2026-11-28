@@ -9,7 +9,8 @@ namespace WantedExtensions.Core
     public static class SettingsFile
     {
         private static readonly string[] Keys = { "Chest.Columns", "Chest.Rows", "Reroll.Enabled", "Reroll.CostItem",
-            "Reroll.CostAmount", "Reroll.SameChance", "Reroll.MinusChance", "Reroll.PlusChance", "Reroll.CooldownSeconds" };
+            "Reroll.CostAmount", "Reroll.SameChance", "Reroll.MinusChance", "Reroll.PlusChance", "Reroll.CooldownSeconds",
+            "DailyLimits.BoardEnabled", "DailyLimits.BoardLimit", "DailyLimits.PlayerEnabled", "DailyLimits.PlayerLimit" };
 
         public static RerollSettings Parse(string text, bool requireComplete = true)
         {
@@ -53,6 +54,11 @@ namespace WantedExtensions.Core
             s.Same=Number("Reroll.SameChance",s.Same); s.Minus=Number("Reroll.MinusChance",s.Minus); s.Plus=Number("Reroll.PlusChance",s.Plus);
             if (!double.TryParse(Value("Reroll.CooldownSeconds",s.CooldownSeconds.ToString(CultureInfo.InvariantCulture)),
                 NumberStyles.Float,CultureInfo.InvariantCulture,out s.CooldownSeconds)) throw new FormatException("Reroll.CooldownSeconds must be a number.");
+            if (!bool.TryParse(Value("DailyLimits.BoardEnabled",s.BoardDailyLimitEnabled.ToString()),out s.BoardDailyLimitEnabled) ||
+                !bool.TryParse(Value("DailyLimits.PlayerEnabled",s.PlayerDailyLimitEnabled.ToString()),out s.PlayerDailyLimitEnabled))
+                throw new FormatException("Daily limit toggles must be true or false.");
+            s.BoardDailyLimit=Number("DailyLimits.BoardLimit",s.BoardDailyLimit);
+            s.PlayerDailyLimit=Number("DailyLimits.PlayerLimit",s.PlayerDailyLimit);
             s.Validate(); return s;
         }
     }

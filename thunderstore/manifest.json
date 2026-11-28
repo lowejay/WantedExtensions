@@ -1,6 +1,6 @@
 {
   "name": "WantedExtensions",
-  "version_number": "0.1.7",
+  "version_number": "0.1.8",
   "website_url": "https://github.com/lowejay/WantedExtensions",
   "description": "Fan-made extension for Wanted. Requires the original Wanted 1.0.2 mod. Adds larger reward chests, paid notice rerolls and server-controlled settings.",
   "dependencies": [

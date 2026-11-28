@@ -2,10 +2,10 @@
 
 ## Automated checks
 
-The 0.1.7 reference-assembly build succeeded with no warnings or errors. One hundred and eight code/artifact checks passed: 101 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
+The 0.1.8 reference-assembly build succeeded with no warnings or errors. One hundred and forty-nine code/artifact checks passed: 142 rule, maintenance, notification, RPC-binding, inventory-signature, config-reload and server-identity checks, plus seven checks against the compiled assembly. Eighteen Python package tests passed.
 
 ```sh
-dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.7.0
+dotnet run --project tests/WantedExtensions.Tests -c Release -- src/WantedExtensions/bin/Release/net48/WantedExtensions.dll 0.1.8.0
 python -m unittest discover -s tests -p test_thunderstore_package.py
 ```
 
@@ -68,3 +68,22 @@ In-game retest with 0.1.7 on the server and clients:
 3. Fill to Wanted's configured maximum (including a maximum below ten), set 0/0/100 and repeat: the count never exceeds that maximum. Restore 70/15/15 afterwards; blocked boundary outcomes keep the count unchanged rather than redistributing to the opposite outcome.
 4. Exercise a normal interior count and confirm both legal additions and subtractions. Check ordinary notice taking, dawn restocking, chest contents and exact payment for successful rerolls.
 5. With two clients, test a last-notice take/reroll race and a cap change during a pending purchase. Declines/cancellations must not create notices from an empty board or double-charge; normal refund/journal recovery rules still apply.
+
+## Daily reroll quotas (0.1.8)
+
+Both toggles default off. Every request checks the server so a stale area-owner settings snapshot cannot bypass a newly enabled cap. With both caps off, the server returns an unlimited decision without loading a quota file, and the existing payment/commit flow continues. Old configs are primed as partial startup settings, preserving price/dimensions/chances and adding disabled cap defaults through BepInEx's normal save. Complete live saves must retain the four new settings so a truncated edit cannot silently disable an active limit.
+
+When either cap is enabled, the board owner persists a `reserving` state and asks the server for allowance before offering payment. The world-scoped server ledger serializes reservations across different boards and players. The owner verifies its normal payment/count conditions, persists a `committing` intent and obtains an idempotent quota confirmation before publishing notices. Both states hold the board lock; a reservation expires normally, while a paid confirmation remains locked for recovery. Server responses are authenticated against the connected server; reserve requests validate the current board owner and forwarded player identity/distance. This remains cooperative networking, not an anti-cheat guarantee.
+
+Quota fixtures cover independent/default-off toggles, competing reservations, shared player usage across boards, cancellation, expiration, dawn resets, cross-dawn confirmation, changed caps, disabling/re-enabling, duplicate callbacks, production-JSON serialization/restart and missing-field rejection, deep-copy isolation before persistence, rollback and unsupported ledger data. Config fixtures cover old-file migration, independent toggles and preserving limits on invalid/incomplete live edits. These do not execute Unity, the new RPC routes, BepInEx's migration save or actual filesystem failure recovery. Packaging checks reject accidental server ledger payloads.
+
+In-game acceptance with 0.1.8 on a dedicated server and two clients:
+
+1. Upgrade an existing 0.1.7 config with custom price/dimensions. Confirm both daily toggles are added as false, old values survive, ordinary rerolls still work and no quota ledger is created while both remain off.
+2. Enable board-only limit 1. Have two players race to reroll the same board; allow one successful payment/reroll. A second request must decline without item deduction, while a different board remains available.
+3. Enable player-only limit 1. Use the same character on two boards, including simultaneous requests; allow only one success. A second player retains an independent allowance. Reconnect/restart and confirm usage persists; repeat with both caps enabled.
+4. Cancel/expire a reservation or provide insufficient payment. Verify no successful quota use. Force a duplicate receipt/query after success and confirm no second count, payment or refund.
+5. Cross dawn with a pending request. Confirm the success counts against the new day, or cancels/refunds if new-day allowance is reserved/full. Normal dawn restocking must not consume quota.
+6. Change cap amounts or toggle settings during pending payment. Verify current caps are respected and disabled caps do not erase already recorded usage. Unlimited requests started with both caps off are not counted retroactively.
+7. Disconnect/transfer area ownership during `reserving` and `committing`, then recover using the same world, server quota ledger and client receipt journal. Verify eventual single publication/payment and no stuck lock after a definitive result.
+8. With backups in a disposable environment, exercise invalid/unwritable quota storage. No paid offer should be granted from unknown quota state; pending confirmations must retain receipts and recover after storage is repaired/restarted. World rollback and quota/world/player saves remain non-atomic; keep their backups together.

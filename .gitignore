@@ -17,3 +17,4 @@ lib/
 .env*
 *.receipts.json*
 /TODO.md
+*.limits.*.json*

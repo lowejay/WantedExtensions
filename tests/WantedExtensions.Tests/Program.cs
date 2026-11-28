@@ -74,6 +74,7 @@ string repositoryRoot=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..
 ConfigFixtures.Run(Check,File.ReadAllText(Path.Combine(repositoryRoot,"thunderstore/friends.valheim.wantedextensions.cfg.example")));
 ServerConnectionFixtures.Run(Check);
 RerollFixtures.Run(Check);
+DailyQuotaFixtures.Run(Check);
 if (args.Length > 0)
 {
     using var stream = File.OpenRead(args[0]);

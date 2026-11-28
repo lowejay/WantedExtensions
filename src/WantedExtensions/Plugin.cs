@@ -16,13 +16,14 @@ namespace WantedExtensions
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "friends.valheim.wantedextensions";
-        public const string PluginVersion = "0.1.7";
+        public const string PluginVersion = "0.1.8";
         internal static Plugin Instance = null!;
         internal static RerollSettings? Effective;
         internal static readonly HashSet<BoardAgent> Boards = new HashSet<BoardAgent>();
         private readonly List<ConfigEntry<int>> ints = new List<ConfigEntry<int>>();
         private ConfigEntry<string> costItem = null!;
         private ConfigEntry<bool> rerollEnabled = null!;
+        private ConfigEntry<bool> boardLimitEnabled = null!, playerLimitEnabled = null!;
         private ConfigEntry<float> cooldown = null!;
         private Harmony? harmony;
         private ZRoutedRpc? registered;
@@ -52,6 +53,10 @@ namespace WantedExtensions
                 ints.Add(Config.Bind("Reroll", "MinusChance", 15, "Percent chance of one fewer notice, minimum one."));
                 ints.Add(Config.Bind("Reroll", "PlusChance", 15, "Percent chance of one extra notice, capped at Wanted's maximum."));
                 cooldown = Config.Bind("Reroll", "CooldownSeconds", 2f, "Minimum per-board lock in seconds, range 2–60; pending transactions stay locked longer.");
+                boardLimitEnabled = Config.Bind("DailyLimits", "BoardEnabled", false, "Limit successful paid rerolls per board per in-game day. Resets at dawn; off by default.");
+                ints.Add(Config.Bind("DailyLimits", "BoardLimit", 5, "Successful rerolls per board per in-game day when BoardEnabled is true: 1–1000."));
+                playerLimitEnabled = Config.Bind("DailyLimits", "PlayerEnabled", false, "Limit successful paid rerolls per character across all boards in this world. Resets at dawn; off by default.");
+                ints.Add(Config.Bind("DailyLimits", "PlayerLimit", 3, "Successful rerolls per character per in-game day when PlayerEnabled is true: 1–1000."));
             }
             finally { Config.SaveOnConfigSet = saveOnSet; }
             InitialiseSettings();
@@ -100,6 +105,8 @@ namespace WantedExtensions
                 ints[0].Value=s.Columns; ints[1].Value=s.Rows; rerollEnabled.Value=s.Enabled;
                 costItem.Value=s.CostItem; ints[2].Value=s.CostAmount; ints[3].Value=s.Same;
                 ints[4].Value=s.Minus; ints[5].Value=s.Plus; cooldown.Value=(float)s.CooldownSeconds;
+                boardLimitEnabled.Value=s.BoardDailyLimitEnabled; ints[6].Value=s.BoardDailyLimit;
+                playerLimitEnabled.Value=s.PlayerDailyLimitEnabled; ints[7].Value=s.PlayerDailyLimit;
             }
             finally { Config.SaveOnConfigSet=save; }
         }
@@ -164,10 +171,12 @@ namespace WantedExtensions
                 notificationWarningLogged = false;
                 lastSettingsProblem = null;
                 configServerPeer = null;
+                DailyLimits.ResetSession();
             }
             var rpc = ZRoutedRpc.instance;
             if (rpc == null || ZNet.instance == null) return;
             if (ZNet.instance.IsServer()) PollSettings();
+            DailyLimits.Update();
             if (registered != rpc)
             {
                 registered = rpc;

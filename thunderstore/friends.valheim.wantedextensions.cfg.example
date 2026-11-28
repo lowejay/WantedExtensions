@@ -15,3 +15,11 @@ SameChance = 70
 MinusChance = 15
 PlusChance = 15
 CooldownSeconds = 2
+
+# Optional daily caps: both are OFF by default. Days are Valheim world days, resetting at dawn.
+# Player means the same character across every board in this world. Successful paid rerolls count.
+[DailyLimits]
+BoardEnabled = false
+BoardLimit = 5
+PlayerEnabled = false
+PlayerLimit = 3

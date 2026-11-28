@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.8
+
+- Add independent, server-controlled daily board and player limits, both disabled by default. Optional amounts default to five per board and three per character; accept 1–1000.
+- Share each character's limit across all boards in the world. Use the in-game day/dawn clock, preserve usage across reconnects/restarts, and leave normal dawn restocking uncounted.
+- Reserve allowance on the server before payment, confirm successful usage before publishing limited rerolls, and release failed/cancelled reservations. Recheck caps at confirmation, including live edits and requests crossing dawn; keep retries idempotent.
+- Store usage in a separate world-scoped server ledger. Invalid/unavailable storage does not silently reset limits; pending paid confirmations retain their receipts and board lock for recovery.
+- Migrate existing configs with both new toggles off and preserve existing values. Show enabled caps in the board hover text; keep every client/server on 0.1.8.
+- Add quota concurrency, serialization, reset, cancellation, cap-change and migration fixtures. Live dedicated-server/Unity validation remains pending.
+
 ## 0.1.7
 
 - Decline empty-board rerolls immediately in the hover/request/payment checks, before checking inventory cost or creating a receipt. Keep the board-owner rejection as well.

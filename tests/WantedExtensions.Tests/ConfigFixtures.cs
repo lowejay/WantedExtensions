@@ -8,7 +8,8 @@ internal static class ConfigFixtures
     {
         var defaults=SettingsFile.Parse(template);
         check(defaults.Columns==5 && defaults.Rows==8 && defaults.CostAmount==100 && defaults.CostItem=="Coins" && defaults.Enabled &&
-            defaults.Same==70 && defaults.Minus==15 && defaults.Plus==15 && defaults.CooldownSeconds==2,
+            defaults.Same==70 && defaults.Minus==15 && defaults.Plus==15 && defaults.CooldownSeconds==2 &&
+            !defaults.BoardDailyLimitEnabled && !defaults.PlayerDailyLimitEnabled && defaults.BoardDailyLimit==5 && defaults.PlayerDailyLimit==3,
             "shipped template matches every plug-and-play default");
         var partial=SettingsFile.Parse("[Chest]\nColumns = 6",requireComplete:false);
         check(partial.Columns==6 && partial.Rows==8 && partial.CostAmount==100,"pre-launch partial config preserves custom values and fills defaults");
@@ -61,5 +62,22 @@ internal static class ConfigFixtures
         var invalidStartup=new LiveConfig();
         check(invalidStartup.Prime("[Reroll]\nCostAmount = nope",allowPartial:true)==ReloadResult.Rejected && invalidStartup.LastGood==null,
             "invalid startup config does not silently enable a default-price purchase");
+        string old=template.Substring(0,template.IndexOf("[DailyLimits]",StringComparison.Ordinal)).Replace("CostAmount = 100","CostAmount = 250");
+        var migrated=SettingsFile.Parse(old,requireComplete:false);
+        check(migrated.CostAmount==250 && !migrated.BoardDailyLimitEnabled && !migrated.PlayerDailyLimitEnabled,
+            "old configs preserve price and default both new limits to disabled during startup migration");
+        check(Invalid(old),"incomplete live saves cannot remove daily-limit settings and silently disable caps");
+        var limits=SettingsFile.Parse(template.Replace("BoardEnabled = false","BoardEnabled = true").Replace("PlayerEnabled = false","PlayerEnabled = true"));
+        check(limits.BoardDailyLimitEnabled && limits.PlayerDailyLimitEnabled && limits.BoardDailyLimit==5 && limits.PlayerDailyLimit==3,
+            "board and player daily limits are parsed as independent server settings");
+        check(Invalid(template.Replace("BoardEnabled = false","BoardEnabled = maybe")),"invalid daily-limit toggle is rejected");
+        check(Invalid(template.Replace("BoardLimit = 5","BoardLimit = 0")) && Invalid(template.Replace("PlayerLimit = 3","PlayerLimit = 1001")),
+            "invalid daily-cap amounts are rejected even when their toggles are off");
+        var liveLimits=new LiveConfig(); liveLimits.Prime(template);
+        var enabled=template.Replace("PlayerEnabled = false","PlayerEnabled = true");
+        liveLimits.Observe(enabled,1); liveLimits.Observe(enabled,2);
+        liveLimits.Observe(old,3);
+        check(liveLimits.Observe(old,4)==ReloadResult.Rejected && liveLimits.LastGood!.PlayerDailyLimitEnabled,
+            "truncated live edit retains an enabled daily limit instead of resetting it");
     }
 }
